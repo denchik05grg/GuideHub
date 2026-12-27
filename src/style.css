@@ -40,9 +40,10 @@ nav button:hover,.modes button:hover,.back-home:hover{background:var(--field)}
 .world-map-summary{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0;overflow-wrap:anywhere}
 .world-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
 .world-map-canvas{position:relative;min-width:0;overflow:hidden;background:#090d13;border:1px solid var(--edge);border-radius:14px}
-.world-map-canvas svg[role=group]{display:block;width:100%;height:clamp(350px,65vh,720px);touch-action:none;cursor:grab}
+.world-map-canvas svg[role=group]{display:block;width:100%;height:clamp(350px,65vh,720px);touch-action:none;user-select:none;cursor:grab}
 .world-map-canvas svg.placing{cursor:crosshair}
 .world-map-canvas [data-marker]{cursor:pointer;outline:none}
+.world-map-canvas svg[role=group]:active,.world-map-canvas svg[role=group]:active [data-marker]{cursor:grabbing}
 .world-map-canvas [data-marker]:focus circle{stroke:white;stroke-width:3px}
 .world-map-controls{position:absolute;z-index:2;top:12px;left:12px;right:12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .world-map-controls button{background:#161c27ec;color:#f5f7ff;border:1px solid #ffffff30;padding:8px;border-radius:8px;font-size:.8rem}
