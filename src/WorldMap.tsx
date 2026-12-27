@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera} from 'lucide-react'
+import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera,ArrowRight} from 'lucide-react'
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
-import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,type MapMarker} from './mapData'
+import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,nearestUnfoundMarkers,type MapMarker} from './mapData'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 import {MapPointGuide,hasChestGuide} from './MapPointGuide'
@@ -60,6 +60,9 @@ registerNames({
   'Surface dataset marker; not verified in the game.':'Точка наземного набора источника; не проверена в игре.',
   'Download backdrop to this device':'Загрузить подложку на устройство',
   'The image is downloaded directly from GitHub and stored in this browser.':'Изображение загружается напрямую с GitHub и сохраняется в этом браузере.',
+  'Nearby uncollected markers':'Ближайшие несобранные точки','Collected → next':'Собрано → следующая','Go to next marker':'К следующей точке','Go to marker':'Перейти к точке',
+  'Ordered by straight-line distance from the selected marker, using current filters. Streets and floors are not considered.':'Порядок по прямой от выбранной точки, с учётом фильтров. Улицы и этажи не учитываются.',
+  'No other uncollected markers match the current filters.':'В текущих фильтрах больше нет других несобранных точек.',
 })
 type View={x:number;y:number;width:number;height:number}
 
@@ -195,7 +198,17 @@ export function WorldMap({game,p,patch}:Editor){
     finally{if(mounted.current)setBusy(false)}
   }
   function changeMarker(values:Partial<MapMarker>){if(map&&marker)patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?{...p,...values}:p)}})}
+  function markerFormValues(form:HTMLFormElement){
+    const data=new FormData(form),title=String(data.get('title')).trim(),original=marker?.title??''
+    return {title:title===(map?.base?t(original):original).trim()?original:title,kind:data.get('kind') as MapMarker['kind'],note:String(data.get('note')).trim()}
+  }
   function focusMarker(pin:MapMarker){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,map.width/4),height=old.height*width/old.width;return {x:pin.x*map.width-width/2,y:pin.y*map.height-height/2,width,height}})}
+  function collectAndNext(form:HTMLFormElement|null){
+    if(!map||!marker||!nearby.length)return
+    const next=nearby[0],updated:MapMarker={...marker,...(form?markerFormValues(form):{}),found:true}
+    patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?updated:p)}})
+    focusMarker(next)
+  }
   function chooseRegion(next:string){setRegion(next);select('')}
   function showRegion(){
     if(!map||!region)return
@@ -260,6 +273,7 @@ export function WorldMap({game,p,patch}:Editor){
   const regionPins=map?.markers.filter(p=>!region||markerRegion(p)===region)??[]
   const found=regionPins.filter(p=>p.found).length
   const visible=regionPins.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(!photoGuides||!withPhoto||hasChestGuide(p.id))&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))
+  const nearby=map?.base===silverMapId&&marker?nearestUnfoundMarkers(visible,marker,map):[]
   const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
@@ -309,7 +323,7 @@ export function WorldMap({game,p,patch}:Editor){
           <small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.')}</small>
         </div>
         <aside className="world-map-panel card">
-          {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);changeMarker({title:String(f.get('title')).trim(),kind:f.get('kind') as MapMarker['kind'],note:String(f.get('note')).trim()})}}>
+          {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();changeMarker(markerFormValues(e.currentTarget))}}>
             {map.base&&marker.id.startsWith('maante:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p>{!hasChestGuide(marker.id)&&<p>{t('Этаж, условия доступа и фото для этой точки пока не проверены.')}</p>}</div>}
             {map.base===silverMapId&&marker.id.startsWith('gucia:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p><p>{t('Точка наземного набора источника; не проверена в игре.')}</p></div>}
             {photoGuides&&markerSymbol(marker)==='gift'&&<MapPointGuide key={marker.id} id={marker.id}/>}
@@ -318,8 +332,12 @@ export function WorldMap({game,p,patch}:Editor){
             <label>{t('Описание')}<textarea name="note" aria-label={t('Описание')} maxLength={2000} defaultValue={marker.note}/></label>
             <button className="soft" type="submit">{t('Сохранить точку')}</button>
             <button className={marker.found?'soft':'primary'} type="button" onClick={()=>changeMarker({found:!marker.found})}><Check size={16}/>{t(marker.found?'Отметить ненайденным':'Отметить найденным')}</button>
+            {map.base===silverMapId&&nearby.length>0&&<button className="primary" type="button" onClick={e=>collectAndNext(e.currentTarget.form)}><ArrowRight size={16}/>{t(marker.found?'К следующей точке':'Собрано → следующая')}</button>}
             <button className="soft" type="button" onClick={()=>{if(confirm(t('Удалить эту точку?'))){patch({worldMap:{...map,markers:map.markers.filter(p=>p.id!==marker.id)}});select('')}}}><Trash2 size={16}/>{t('Удалить точку')}</button>
           </form>:<p>{t('Выбери точку на карте или в списке.')}</p>}
+          {map.base===silverMapId&&marker&&<section className="world-map-nearby"><h3>{t('Ближайшие несобранные точки')}</h3><p className="world-map-note">{t('Порядок по прямой от выбранной точки, с учётом фильтров. Улицы и этажи не учитываются.')}</p>
+            {nearby.length?nearby.map(pin=><button className="soft" type="button" key={pin.id} data-nearby={pin.id} aria-label={t('Перейти к точке')+': '+t(pin.title||markerLabels[pin.kind])} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/><span>{t(pin.title||markerLabels[pin.kind])}</span><ArrowRight size={14}/></button>):<p className="world-map-note">{t('В текущих фильтрах больше нет других несобранных точек.')}</p>}
+          </section>}
           <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{photoGuides&&hasChestGuide(pin.id)&&<Camera size={14} className="map-photo-badge" aria-label={t('Фото места')}/>} {pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
         </aside>
       </div>

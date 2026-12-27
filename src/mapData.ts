@@ -54,3 +54,9 @@ export function mapPosition(x:number,y:number,width:number,height:number){
   if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0||x<0||y<0||x>width||y>height)return undefined
   return {x:x/width,y:y/height}
 }
+
+export function nearestUnfoundMarkers(markers:MapMarker[],origin:MapMarker,size:Pick<WorldMap,'width'|'height'>,limit=5):MapMarker[]{
+  if(!Number.isFinite(size.width)||!Number.isFinite(size.height)||size.width<=0||size.height<=0||!Number.isFinite(limit)||limit<=0)return []
+  return markers.filter(p=>p.id!==origin.id&&!p.found).map(pin=>({pin,distance:Math.hypot((pin.x-origin.x)*size.width,(pin.y-origin.y)*size.height)}))
+    .sort((a,b)=>a.distance-b.distance||a.pin.id.localeCompare(b.pin.id)).slice(0,Math.floor(limit)).map(p=>p.pin)
+}

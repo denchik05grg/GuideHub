@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import data from '../src/silverMapData.json'
 import {buildSilverMap,silverMapId,hasSilverBackdrop} from '../src/silverMap'
-import {worldMapSchema,exportMap,exportMapProgress,importMapData,mapRegionStats} from '../src/mapData'
+import {worldMapSchema,exportMap,exportMapProgress,importMapData,mapRegionStats,nearestUnfoundMarkers} from '../src/mapData'
 import {markerSymbol} from '../src/MapIcons'
 
 test('Silver Palace schematic contains attributed surface data and exact district geometry',()=>{
@@ -41,4 +41,19 @@ test('Silver imports reject mismatched game, invalid areas, duplicates and unrec
   assert.throws(()=>buildSilverMap({...data,revision:'unknown'}))
   assert.throws(()=>buildSilverMap({...data,markers:[{...data.markers[0],type:'__proto__'}]}))
   assert.throws(()=>buildSilverMap({...data,markers:[{...data.markers[0],region:'unknown'}]}))
+})
+
+test('Nearest uncollected markers use map aspect ratio and do not mutate stored discoveries',()=>{
+  const map=buildSilverMap(data),origin={...map.markers[0],id:'origin',x:.5,y:.5}
+  const right={...origin,id:'right',x:.6},above={...origin,id:'above',y:.7},done={...origin,id:'done',x:.51,found:true}
+  const candidates=[right,done,origin,above],before=structuredClone(candidates)
+  assert.deepEqual(nearestUnfoundMarkers(candidates,origin,{width:1000,height:100}).map(p=>p.id),['above','right'])
+  assert.deepEqual(nearestUnfoundMarkers(candidates,origin,{width:1000,height:100},1).map(p=>p.id),['above'])
+  assert.deepEqual(candidates,before)
+  assert.deepEqual(nearestUnfoundMarkers(candidates,origin,{width:0,height:100}),[])
+  assert.deepEqual(nearestUnfoundMarkers(candidates,origin,map,0),[])
+  assert.deepEqual(nearestUnfoundMarkers([origin,done],origin,map),[])
+  assert.deepEqual(nearestUnfoundMarkers([{...right,id:'z'},{...right,id:'a'}],origin,map).map(p=>p.id),['a','z'])
+  const chests=map.markers.filter(p=>p.kind==='chest'&&p.region===map.markers[0].region),near=nearestUnfoundMarkers(chests,map.markers[0],map)
+  assert.equal(near.length,5);assert.ok(near.every(p=>p.kind==='chest'&&p.region===map.markers[0].region&&!p.found&&p.id!==map.markers[0].id))
 })

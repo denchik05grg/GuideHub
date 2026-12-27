@@ -86,6 +86,12 @@ aside.world-map-panel{position:static;height:auto;padding:16px;border:1px solid 
 .world-map-panel textarea{width:100%;min-height:90px;resize:vertical;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:10px}
 .world-map-panel button{white-space:normal;padding:9px;text-align:left;justify-content:flex-start}
 .world-map-list{display:grid;gap:6px;max-height:300px;overflow:auto;margin-top:18px}
+.world-map-nearby{display:grid;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid var(--edge)}
+.world-map-nearby h3{margin:0;font-size:.9rem}
+.world-map-nearby p{margin:0 0 5px}
+.world-map-nearby button{display:flex;align-items:center;gap:7px;width:100%;min-width:0}
+.world-map-nearby button span{flex:1;overflow-wrap:anywhere}
+.world-map-nearby button>svg{flex-shrink:0}
 .world-map-note{color:var(--muted);font-size:.85rem;line-height:1.6}
 @media(max-width:1050px){.world-map-layout{grid-template-columns:1fr}.world-map-list{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));max-height:220px}}
 .appearance .side-label{border-top:1px solid var(--edge);padding:22px 12px 0;margin:0 0 10px}
