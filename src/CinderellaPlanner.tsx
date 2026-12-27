@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {createCinderellaRotation,redRoseWindow,type CinderellaOptions} from './cinderella'
 import {combatDefaults} from './combat'
 import {simulate} from './engine'
+import {ru} from './ru'
 import type {Editor} from './model'
 
 const format=(value:number)=>value.toLocaleString('ru-RU',{maximumFractionDigits:1})
@@ -52,7 +53,7 @@ export function CinderellaPlanner({p,patch}:Pick<Editor,'p'|'patch'>){
       <p>Для сравнения с Алой Розой её Crimson Bloom и ульта должны быть активны до начала окна. Дополнительные эффекты Ignis и экипировки здесь не подставляются. Одинаковый интервал атак — плановое допущение, его нужно сверить с записью боя.</p>
       <small>Условия из сохранённого расчёта · защита врага {config.combat.enemyDef} · сопротивление {config.resist}%. Время подготовки напарников включай в общую длительность.</small>
       {error&&<p role="status">{error}</p>}
-      {rows.map(({g,without,withRose})=><div className="line" key={g.id}><div><b>{g.weapon} · {g.set}</b>
+      {rows.map(({g,without,withRose})=><div className="line" key={g.id}><div><b>{ru(g.weapon)} · {ru(g.set)}</b>
         <small>За окно {format(without.total)} урона</small>
         {withRose&&<small>С Алой Розой {format(withRose.total)} · {without.total>0?'+'+format((withRose.total/without.total-1)*100)+'%':'нет базы сравнения'}</small>}
         <small>Среднее за {config.seconds} с · {format((withRose??without).dps)} DPS</small>

@@ -96,7 +96,7 @@ export function ScanImport({game,p,patch,done}:Editor&{done:(name:string,msg:str
             return <div className="scan-row" key={i}>
               <label>Герой{old?' · уже есть':''}<select required value={row.name} onChange={e=>edit('name',e.target.value)}>
                 <option value="">Выбери героя</option>
-                {Object.keys(roster[game]).map(name=><option key={name} value={name}>{name} · {names[name]}</option>)}
+                {Object.keys(roster[game]).map(name=><option key={name} value={name}>{name}</option>)}
               </select></label>
               <label>Уровень<input type="number" min="1" max="999" placeholder={String(old?.level??1)} value={row.level} onChange={e=>edit('level',e.target.value)}/></label>
               <label>Дубликаты<input type="number" min="0" max="999" placeholder={String(old?.copies??0)} value={row.copies} onChange={e=>edit('copies',e.target.value)}/></label>

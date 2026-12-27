@@ -21,7 +21,7 @@ type HeroCost={
 type Stages={name:string;steps:Cost[];levels:number[];source:string;note?:string}
 type Range=[number,number]
 const num=(value:number)=>value.toLocaleString('ru-RU')
-const title=(key:string)=>(nte.labels as Record<string,string>)[key]??key
+const title=(key:string)=>ru((nte.labels as Record<string,string>)[key]??key)
 const sequence=(count:number)=>Array.from({length:count+1},(_,i)=>i+1)
 const url=(key:string)=>{
   const path=(nte.links as Record<string,string>)[key]
@@ -83,7 +83,7 @@ function MaterialIcon({name}:{name:string}){
 }
 function List({items}:{items:Cost}){
   return <div className="farm-list">{Object.entries(items).map(([k,v])=>
-    <div key={k}><MaterialIcon name={k}/><span className="material-name">{title(k)}{title(k)!==k&&<small>{k}</small>}</span><b>× {num(v)}</b></div>
+    <div key={k}><MaterialIcon name={k}/><span className="material-name">{title(k)}</span><b>× {num(v)}</b></div>
   )}</div>
 }
 function CostTable({part,range,update}:{part:Stages;range:Range;update:(r:Range)=>void}){

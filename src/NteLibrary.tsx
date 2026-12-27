@@ -205,7 +205,7 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
     {g.hero&&(tab==='Оружие'||tab==='Сеты')&&<section>
     <GearRoster guide={g} game={game} p={p} patch={patch} kind={tab==='Оружие'?'weapon':'set'} openTeams={()=>selectTab('Отряды')} openAccount={account} inspect={name=>view(list.find(c=>c.category==='Снаряжение'&&c.title===name)!)}/>
       {d&&tab==='Сеты'&&<details><summary>Эпифании и катализаторы</summary>
-        {groups.slice(2).map(k=><div key={k}><h3>{itemKinds[k]}</h3>{items(d[k])}</div>)}</details>}
+        {groups.slice(2).map(k=><div key={k}><h3>{itemKinds[k]}</h3>{items(d[k])}{k==='catalysts'&&<small>Названия катализаторов — рабочий перевод; официальная русская терминология пока не сверена.</small>}</div>)}</details>}
     </section>}
     {g.hero&&<section hidden={tab!=='Прокачка'}><UpgradeMaterials key={g.path} card={g}/></section>}
     {(g.type||g.item?.kind==='motives')&&<UpgradeMaterials key={g.path} card={g}/>}

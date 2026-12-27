@@ -73,7 +73,7 @@ export function Account({p,patch,game,focus}:Editor&{focus:string}){
         <input type="search" aria-label="Поиск героя" placeholder="Имя на русском или английском" value={query} onChange={e=>search(e.target.value)}/>
         <div className="actions">{Object.keys(heroes).filter(name=>(name+' '+(names[name]??'')).toLowerCase().includes(query.trim().toLowerCase())).map(name=>{
           const h=p.heroes.find(h=>h.name===name)
-          return <button className="soft" key={name} title={names[name]??name} aria-pressed={hero===name} onClick={()=>setHero(name)}>{h?'✓ ':''}{name}</button>
+          return <button className="soft" key={name} title={name} aria-pressed={hero===name} onClick={()=>setHero(name)}>{h?'✓ ':''}{name}</button>
         })}<button className="soft" onClick={()=>setHero('')}><Plus size={16}/>Свой</button></div>
         <form className="fields" onSubmit={save} key={[hero,item?.level,item?.copies,item?.role].join('-')}>
           {hero?<label>Герой<input readOnly name="name" value={hero}/></label>:<Field label="Имя" name="name"/>}

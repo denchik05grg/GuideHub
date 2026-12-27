@@ -1,5 +1,57 @@
 // Original keys are used in backups, favorites and English OCR.
 const labels:Record<string,string>={
+  // Epiphany names checked against the Russian SilverPalace.life catalogue.
+  'White Beast of the Deep':'Белая тень глубин',
+  'Resurrected Monstrosity':'Ожившее чудовище',
+  'The Priest and the Bread Thief':'Отверженный',
+  'The Price of Safe Passage':'Цена безопасного проезда',
+  'The Count of the Cavern':'Граф пещеры',
+  'Bloodline Feud':'Кровная месть',
+  'The Tragedy of Man':'Человеческая трагедия',
+  "The Hero's Shoulder Blades":'Слабое место героя',
+  'The Last Leaf':'Последний лист',
+  'The Fall of the House of Rot':'Падение дома гнили',
+  'Frustrations of Youth':'Страдания юности',
+  'Diamond Necklace':'Бриллиантовое ожерелье',
+  'Flattery and Honesty':'Лесть и искренность',
+  'Song of the Paladin':'Песнь о паладине',
+  'Villainous Crown':'Корона злодея',
+  'Cinderella':'Золушка',
+  'Till Death Do Us Part':'Пока смерть не разлучит нас',
+  'The Murders in Morgue Street':'Убийства на Морг-стрит',
+  "The Castaway's Tale":'Записки пережившего кораблекрушение',
+  'The Cursed Hound':'Проклятая гончая',
+  'Thunderous Strike':'Громовой удар',
+  'Killing That Which You Love':'Убить то, что любишь',
+  'Farewell, Chivalrous Age':'Прощай, эпоха рыцарства',
+  'The Red Shoes':'Красные башмачки',
+  'The Sword in Silvernia':'Меч в Сильвернии',
+  'Death of a Clerk':'Смерть чиновника',
+  'Return From the Underworld':'Возвращение из загробного мира',
+  'The Metamorphosis':'Превращение',
+  'The Barber of Meadow':'Цирюльник из Мэдоу',
+  // Working catalyst translations; official Russian terminology is not verified.
+  "Tiger's Eye":'Тигровый глаз',
+  'Limestone':'Известняк',
+  'Hexogen':'Гексоген',
+  'Heavy Black Lead':'Тяжёлый чёрный свинец',
+  'Concentrated Nitric Acid':'Концентрированная азотная кислота',
+  'Galena':'Галенит',
+  'Nightshine Pearl':'Жемчужина ночного сияния',
+  'Wolframite':'Вольфрамит',
+  'Green Vitriol':'Железный купорос',
+  'Lotus Agate':'Лотосовый агат',
+  'Titanite':'Титанит',
+  'Starbrite':'Старбрайт',
+  'Golden Topaz':'Золотистый топаз',
+  'Tourmaline':'Турмалин',
+  'Refined Tourmaline':'Очищенный турмалин',
+  'Aurum Sand':'Золотой песок',
+  'Galmei':'Галмей',
+  'Rhodonite':'Родонит',
+  'Blaze Salts':'Пламенные соли',
+  'Asphaltnium':'Асфальтний',
+  'Fluorescent Uranium':'Флуоресцентный уран',
   'Lost Radiance':'Утраченное сияние',
   'Fireflies and the Forest':'Светлячки и лес',
   'Crimson: Twin Butterflies':'Багрянец: бабочки-близнецы',
@@ -578,10 +630,14 @@ const talents:Record<string,string>={
   "Collected Findings":"Собранные данные",
 }
 const originals=new Map(Object.entries(labels).map(([key,value])=>[value.toLowerCase().replaceAll('ё','е'),key]))
-export function original(value:string){
+export function original(value:string):string{
+  const match=value.match(/^(.*?)\s+(#\d+)$/)
+  if(match)return original(match[1])+' '+match[2]
   return originals.get(value.trim().toLowerCase().replaceAll('ё','е'))??value
 }
-export function ru(value:string){
+export function ru(value:string):string{
   if(Object.hasOwn(talents,value))return talents[value]
+  const match=value.match(/^(.*?)\s+(#\d+)$/)
+  if(match)return ru(match[1])+' '+match[2]
   return Object.hasOwn(labels,value)?labels[value]:value.replace(/[A-Za-z]+/g,word=>Object.hasOwn(labels,word)?labels[word]:word)
 }
