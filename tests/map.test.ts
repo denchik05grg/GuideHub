@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {worldMapSchema,importMapData,exportMap,exportMapProgress,mapPosition,type WorldMap} from '../src/mapData'
 import {empty,backup} from '../src/model'
+import {readFileSync} from 'node:fs'
+import {buildNteMap,mapCoordinates,nteMapRevision} from '../src/nteMap'
 
 const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aun0AAAAASUVORK5CYII='
 const fixture=():WorldMap=>({id:'map-one',name:'My map',width:1000,height:700,image,markers:[
@@ -46,4 +48,36 @@ test('Clicks are normalized only within image bounds',()=>{
   assert.equal(mapPosition(-1,0,1000,700),undefined)
   assert.equal(mapPosition(1001,0,1000,700),undefined)
   assert.equal(mapPosition(NaN,0,1000,700),undefined)
+})
+
+const source=JSON.parse(readFileSync(new URL('../public/maps/nte/locations.json',import.meta.url),'utf8'))
+const calibration=JSON.parse(readFileSync(new URL('../public/maps/nte/calibration.json',import.meta.url),'utf8'))
+test('Licensed NTE snapshot uses the older base anchors and stable location identities',()=>{
+  const frame=calibration.previousFrames[0]
+  for(const p of frame.points){
+    const actual=mapCoordinates(p.raw[0],p.raw[1],frame.points,11264)
+    assert.ok(Math.abs(actual.x-p.map[0]/11264)<1e-10)
+    assert.ok(Math.abs(actual.y-p.map[1]/11264)<1e-10)
+  }
+  const {map,skipped}=buildNteMap(source,calibration)
+  assert.equal(skipped,4);assert.equal(map.markers.length,375)
+  assert.equal(map.markers.filter(p=>p.kind==='chest').length,88)
+  assert.equal(map.markers.filter(p=>p.kind==='teleport').length,24)
+  assert.equal(map.markers.filter(p=>p.kind==='collectible').length,263)
+  assert.equal(new Set(map.markers.map(p=>p.id)).size,375)
+  assert.deepEqual(importMapData(exportMap('nte',map),'nte').map,map)
+  assert.ok(exportMap('nte',map).map.credits?.text.includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
+  assert.throws(()=>importMapData({...exportMap('nte',map),game:'silver'},'silver'))
+  assert.equal(worldMapSchema.safeParse({...map,width:1024}).success,false)
+})
+test('Refreshing NTE source preserves found progress, personal edits and personal markers',()=>{
+  const map=buildNteMap(source,calibration).map
+  map.markers[0]={...map.markers[0],found:true,note:'Personal route',title:'Custom name'}
+  map.markers.push({...fixture().markers[0],id:'personal-marker'})
+  const refreshed=buildNteMap(source,calibration,map).map
+  assert.deepEqual(refreshed.markers[0],map.markers[0])
+  assert.deepEqual(refreshed.markers.at(-1),map.markers.at(-1))
+  assert.throws(()=>buildNteMap({...source,revision:'other'},calibration))
+  assert.throws(()=>buildNteMap(source,{previousFrames:[]}))
+  assert.equal(source.revision,nteMapRevision)
 })

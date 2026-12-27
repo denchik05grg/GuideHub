@@ -1,17 +1,18 @@
 import {z} from 'zod'
 import type {Game} from './catalog'
 
-export const markerKinds=['chest','teleport','resource','boss','note'] as const
-export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Сундук',teleport:'Телепорт',resource:'Ресурс',boss:'Босс',note:'Заметка'}
+export const markerKinds=['chest','teleport','resource','boss','note','collectible'] as const
+export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Сундук',teleport:'Телепорт',resource:'Ресурс',boss:'Босс',note:'Заметка',collectible:'Коллекционный предмет'}
 const id=z.string().min(1).max(100)
 const coordinate=z.number().finite().min(0).max(1)
 export const mapMarkerSchema=z.object({id,kind:z.enum(markerKinds),x:coordinate,y:coordinate,
-  title:z.string().max(120),note:z.string().max(2000),found:z.boolean()})
+  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional()})
 export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
   width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),
   image:z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
-  markers:z.array(mapMarkerSchema).max(10000)
-}).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length)
+  markers:z.array(mapMarkerSchema).max(10000),base:z.literal('nte-hethereau-2026-06').optional(),
+  credits:z.object({author:z.string().max(200),revision:z.string().max(100),license:z.literal('AGPL-3.0'),text:z.string().min(1000).max(40000),notice:z.string().max(1000)}).optional()
+}).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length&&(!m.base||(m.width===5632&&m.height===5632&&!!m.credits)))
 export type WorldMap=z.infer<typeof worldMapSchema>
 export type MapMarker=z.infer<typeof mapMarkerSchema>
 const progressSchema=z.object({kind:z.literal('guidehub-map-progress'),version:z.literal(1),
@@ -33,6 +34,7 @@ export function importMapData(value:unknown,game:Game,current?:WorldMap):{map:Wo
   const result=mapExportSchema.safeParse(value)
   if(!result.success)throw new Error('Не удалось прочитать карту. Поддерживаются файлы экспорта GuideHub.')
   if(result.data.game!==game)throw new Error('Этот файл относится к другой игре.')
+  if(result.data.map.base&&game!=='nte')throw new Error('Этот файл относится к другой игре.')
   return {map:result.data.map,mode:'map',unknown:0}
 }
 

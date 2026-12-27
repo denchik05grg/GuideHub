@@ -3,6 +3,7 @@ import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2} from 
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,type MapMarker} from './mapData'
+import {loadNteMap,nteMapSource} from './nteMap'
 
 registerNames({
   'World map':'Карта мира','Your map, markers and exploration progress':'Своя карта, точки и прогресс исследования',
@@ -29,8 +30,20 @@ registerNames({
   'Local progress only. Automatic game account sync is not connected.':'Прогресс хранится на этом устройстве. Автосинхронизация с игрой не подключена.',
   'Drag to pan; use the wheel or zoom buttons.':'Перетаскивай карту; масштаб меняется колесом или кнопками.',
   'Zoom in':'Приблизить','Zoom out':'Отдалить','Fit map':'Показать всю карту','Fullscreen':'На весь экран',
+  'Open Hethereau map':'Открыть карту Этеро','Refresh location database':'Обновить базу точек',
+  'Could not load the map. Try again.':'Не удалось загрузить карту. Попробуй ещё раз.',
+  'Community map loaded.':'Карта сообщества загружена.','Some points are outside this older base and were omitted.':'Часть точек находится за пределами старой основы и не добавлена.',
+  'Community data; not verified in the current game version.':'Данные сообщества; не проверены в текущей версии игры.',
+  'Base: June 2026. New areas are not included.':'Основа: июнь 2026. Новые территории не включены.',
+  'Source and original data':'Источник и исходные данные','Data and tiles license':'Лицензия данных и тайлов',
+  'Unofficial fan map. Game assets belong to Hotta Studio / Perfect World Games.':'Неофициальная фанатская карта. Игровые материалы принадлежат Hotta Studio / Perfect World Games.',
+  'Location names are working translations.':'Названия мест — рабочий перевод.',
+  'Floor, access requirements and photos have not been verified for this marker.':'Этаж, условия доступа и фото для этой точки пока не проверены.',
+  'Region':'Район','Collectible':'Коллекционный предмет','Gift from 21':'Подарок «21»','Oracle Stone':'Камень Оракула','Phone Booth':'Телефонная будка','Tower':'Башня',
+  'Hethereau · June 2026 base':'Этеро · база 2026-06','Sunny Island':'Солнечный остров','Miguel':'Мигель','New Herland':'Новый Херланд','Huikong Quarter':'Квартал Хуэйкун','Unheard Shores':'Неслыханные берега','Bridge District':'Междумостье','Dusk District':'Сумеречный район','Unspecified district':'Район не уточнён',
+  'Drag to pan; pinch or use the zoom controls.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.',
 })
-const colors={chest:'#e9be66',teleport:'#6fc4ef',resource:'#80c987',boss:'#ed8585',note:'#c2a2ed'}
+const colors={chest:'#e9be66',teleport:'#6fc4ef',resource:'#80c987',boss:'#ed8585',note:'#c2a2ed',collectible:'#9ea4ff'}
 type View={x:number;y:number;width:number;height:number}
 
 function download(value:unknown,name:string){
@@ -42,7 +55,8 @@ function readImage(file:File):Promise<string>{return new Promise((resolve,reject
 export function WorldMap({game,p,patch}:Editor){
   const map=p.worldMap,svg=useRef<SVGSVGElement>(null),canvas=useRef<HTMLDivElement>(null)
   const mounted=useRef(true),drag=useRef<{x:number;y:number;view:View;scale:number;moved:boolean}|undefined>(undefined)
-  const [view,setView]=useState<View>({x:0,y:0,width:1000,height:700}),viewRef=useRef(view);viewRef.current=view
+  const [view,setView]=useState<View>({x:0,y:0,width:1000,height:700})
+  const touches=useRef(new Map<number,{x:number;y:number}>()),pinch=useRef<{distance:number;view:View;anchor:DOMPoint;inverse:DOMMatrix}|undefined>(undefined),suppressClick=useRef(false)
   const [adding,setAdding]=useState(false),[selected,select]=useState(''),[query,search]=useState(''),[hideFound,hide]=useState(false)
   const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const marker=map?.markers.find(p=>p.id===selected)
@@ -84,7 +98,7 @@ export function WorldMap({game,p,patch}:Editor){
     setBusy(true)
     try{
       const imported=importMapData(JSON.parse(await file.text()),game,map)
-      if(imported.mode==='map'){
+      if(imported.mode==='map'&&!imported.map.base){
         const response=await fetch(imported.map.image),bitmap=await createImageBitmap(await response.blob())
         const valid=bitmap.width===imported.map.width&&bitmap.height===imported.map.height;bitmap.close()
         if(!valid)throw new Error('Размеры изображения не совпадают с картой.')
@@ -95,22 +109,49 @@ export function WorldMap({game,p,patch}:Editor){
     }catch(error){if(mounted.current)setMessage(error instanceof Error&&!String(error.message).includes('JSON')?error.message:'Не удалось прочитать карту. Поддерживаются файлы экспорта GuideHub.')}
     finally{if(mounted.current)setBusy(false)}
   }
+  async function openNte(){
+    if(busy)return
+    if(map&&!map.base&&!confirm(t('Заменить текущую карту? Скачай её копию, чтобы сохранить точки.')))return
+    setBusy(true)
+    try{const result=await loadNteMap(map);if(mounted.current){patch({worldMap:result.map});setMessage(result.skipped?'Часть точек находится за пределами старой основы и не добавлена.':'Карта сообщества загружена.')}}
+    catch{if(mounted.current)setMessage('Не удалось загрузить карту. Попробуй ещё раз.')}
+    finally{if(mounted.current)setBusy(false)}
+  }
   function changeMarker(values:Partial<MapMarker>){if(map&&marker)patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?{...p,...values}:p)}})}
+  function focusMarker(pin:MapMarker){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,map.width/4),height=old.height*width/old.width;return {x:pin.x*map.width-width/2,y:pin.y*map.height-height/2,width,height}})}
   function down(event:PointerEvent<SVGSVGElement>){
-    if(!map||event.button!==0||(event.target as Element).closest('[data-marker]'))return
+    if(!map||event.button!==0)return
+    if(!touches.current.size)suppressClick.current=false
+    touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY})
+    if(touches.current.size===2){
+      const [a,b]=[...touches.current.values()],inverse=svg.current?.getScreenCTM()?.inverse()
+      if(inverse){pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),view:{...view},anchor:new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(inverse),inverse};drag.current=undefined;suppressClick.current=true}
+      event.currentTarget.setPointerCapture(event.pointerId);return
+    }
+    if((event.target as Element).closest('[data-marker]'))return
     event.currentTarget.setPointerCapture(event.pointerId)
     const rect=event.currentTarget.getBoundingClientRect()
     drag.current={x:event.clientX,y:event.clientY,view:{...view},scale:Math.min(rect.width/view.width,rect.height/view.height),moved:false}
   }
   function move(event:PointerEvent<SVGSVGElement>){
+    if(!map)return
+    if(touches.current.has(event.pointerId))touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY})
+    const gesture=pinch.current
+    if(gesture&&touches.current.size===2){
+      const [a,b]=[...touches.current.values()],width=Math.max(map.width/16,Math.min(map.width*2,gesture.view.width*gesture.distance/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))))
+      const center=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(gesture.inverse),ratio=width/gesture.view.width
+      setView({x:gesture.anchor.x-(center.x-gesture.view.x)*ratio,y:gesture.anchor.y-(center.y-gesture.view.y)*ratio,width,height:gesture.view.height*ratio});return
+    }
     const d=drag.current;if(!d)return
     const dx=event.clientX-d.x,dy=event.clientY-d.y
     if(Math.hypot(dx,dy)>5)d.moved=true
     if(d.moved)setView({...d.view,x:d.view.x-dx/d.scale,y:d.view.y-dy/d.scale})
   }
   function up(event:PointerEvent<SVGSVGElement>){
+    touches.current.delete(event.pointerId)
+    if(pinch.current){pinch.current=undefined;drag.current=undefined;return}
     const d=drag.current;drag.current=undefined
-    if(!d||d.moved||!map||!adding)return
+    if(!d||d.moved||!map||!adding||suppressClick.current||busy||map.markers.length>=10000)return
     const point=svgPoint(event.clientX,event.clientY),position=point&&mapPosition(point.x,point.y,map.width,map.height)
     if(!position)return
     const marker:MapMarker={id:crypto.randomUUID(),kind:'chest',...position,title:'',note:'',found:false}
@@ -121,19 +162,21 @@ export function WorldMap({game,p,patch}:Editor){
   return <section className="world-map">
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
     <div className="actions world-map-tools">
+      {game==='nte'&&<button className="primary" disabled={busy} onClick={()=>void openNte()}>{t(map?.base?'Обновить базу точек':'Открыть карту Этеро')}</button>}
       <label className="soft world-map-upload"><Upload size={16}/>{t('Загрузить изображение карты')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void image(e.target.files?.[0]);e.target.value=''}}/></label>
       <label className="soft world-map-upload"><Upload size={16}/>{t('Импорт карты / прогресса')}<input type="file" accept="application/json,.json" disabled={busy} onChange={e=>{void importFile(e.target.files?.[0]);e.target.value=''}}/></label>
       {map&&<><button className="soft" disabled={busy} onClick={()=>download(exportMap(game,map),'GuideHub-'+game+'-map.json')}><Download size={16}/>{t('Скачать карту')}</button>
       <button className="soft" disabled={busy} onClick={()=>download(exportMapProgress(game,map),'GuideHub-'+game+'-progress.json')}>{t('Скачать прогресс')}</button></>}
     </div>
     {message&&<p role="status">{t(message)}</p>}
-    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t('Загрузи скриншот карты')}</h2><p>{t('Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p><p>{t('Готовой базы точек пока нет. Добавляй свои точки или импортируй карту GuideHub.')}</p></div>:<>
+    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Загрузи скриншот карты')}</h2><p>{t('Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p>{game!=='nte'&&<p>{t('Готовой базы точек пока нет. Добавляй свои точки или импортируй карту GuideHub.')}</p>}</div>:<>
+      {map.base&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
       <div className="world-map-filters">
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
         {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><span style={{color:colors[kind]}}>●</span>{t(markerLabels[kind])}</label>)}
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
       </div>
-      <div className="world-map-summary"><b>{map.name}</b><span>{t('Найдено')}: {map.markers.filter(p=>p.found).length} / {map.markers.length}</span></div>
+      <div className="world-map-summary"><b>{map.base?t(map.name):map.name}</b><span>{t('Найдено')}: {map.markers.filter(p=>p.found).length} / {map.markers.length}</span></div>
       <div className="world-map-layout">
         <div className="world-map-canvas" ref={canvas}>
           <div className="world-map-controls">
@@ -143,29 +186,31 @@ export function WorldMap({game,p,patch}:Editor){
             <button aria-pressed={adding} onClick={()=>setAdding(!adding)}>{t(adding?'Отменить добавление':'Добавить точку')}</button>
           </div>
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
-            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=undefined}}>
-            <image href={map.image} x={0} y={0} width={map.width} height={map.height}/>
-            {visible.map(pin=><g key={pin.id} data-marker={pin.id} role="button" tabIndex={0} aria-label={(pin.title||t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
-              onClick={e=>{e.stopPropagation();select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
+            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
+            {map.base?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
+            {visible.map(pin=><g key={pin.id} data-marker={pin.id} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
+              onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
               <circle cx={pin.x*map.width} cy={pin.y*map.height} r={radius} fill={pin.found?'#29343a':colors[pin.kind]} stroke={selected===pin.id?'white':'#10131c'} strokeWidth={radius*.15}/>
               <text x={pin.x*map.width} y={pin.y*map.height} textAnchor="middle" dominantBaseline="central" fontSize={radius*1.1} fill={pin.found?'#b6d2c3':'#11151d'} pointerEvents="none">{pin.found?'✓':markerKinds.indexOf(pin.kind)+1}</text>
             </g>)}
           </svg>
-          <small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется колесом или кнопками.')}</small>
+          <small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.')}</small>
         </div>
         <aside className="world-map-panel card">
           {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);changeMarker({title:String(f.get('title')).trim(),kind:f.get('kind') as MapMarker['kind'],note:String(f.get('note')).trim()})}}>
-            <label>{t('Название точки')}<input name="title" maxLength={120} defaultValue={marker.title} placeholder={t(markerLabels[marker.kind])}/></label>
+            {map.base&&marker.id.startsWith('maante:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p><p>{t('Этаж, условия доступа и фото для этой точки пока не проверены.')}</p></div>}
+            <label>{t('Название точки')}<input name="title" maxLength={120} defaultValue={map.base?t(marker.title):marker.title} placeholder={t(markerLabels[marker.kind])}/></label>
             <label>{t('Тип точки')}<select name="kind" defaultValue={marker.kind}>{markerKinds.map(kind=><option key={kind} value={kind}>{t(markerLabels[kind])}</option>)}</select></label>
             <label>{t('Описание')}<textarea name="note" maxLength={2000} defaultValue={marker.note}/></label>
             <button className="soft" type="submit">{t('Сохранить точку')}</button>
             <button className={marker.found?'soft':'primary'} type="button" onClick={()=>changeMarker({found:!marker.found})}><Check size={16}/>{t(marker.found?'Отметить ненайденным':'Отметить найденным')}</button>
             <button className="soft" type="button" onClick={()=>{if(confirm(t('Удалить эту точку?'))){patch({worldMap:{...map,markers:map.markers.filter(p=>p.id!==marker.id)}});select('')}}}><Trash2 size={16}/>{t('Удалить точку')}</button>
           </form>:<p>{t('Выбери точку на карте или в списке.')}</p>}
-          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>select(pin.id)}><span style={{color:colors[pin.kind]}}>{pin.found?'✓':'●'}</span>{pin.title||t(markerLabels[pin.kind])}</button>)}</div>
+          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><span style={{color:colors[pin.kind]}}>{pin.found?'✓':'●'}</span>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</button>)}</div>
         </aside>
       </div>
     </>}
+    {map?.base&&<p className="world-map-note">MaaNTE-Map · AGPL-3.0 · <a href={nteMapSource} target="_blank" rel="noreferrer">{t('Источник и исходные данные')}</a> · <a href={import.meta.env.BASE_URL+'maps/nte/LICENSE-AGPL-3.0.txt'} target="_blank" rel="noreferrer">{t('Лицензия данных и тайлов')}</a><br/>{t('Неофициальная фанатская карта. Игровые материалы принадлежат Hotta Studio / Perfect World Games.')}</p>}
     <p className="world-map-note">{t('Прогресс хранится на этом устройстве. Автосинхронизация с игрой не подключена.')}</p>
   </section>
 }
