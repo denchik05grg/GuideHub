@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import data from '../public/maps/silver/locations.json'
+import data from '../src/silverMapData.json'
 import {buildSilverMap,silverMapId,hasSilverBackdrop} from '../src/silverMap'
 import {worldMapSchema,exportMap,exportMapProgress,importMapData,mapRegionStats} from '../src/mapData'
 import {markerSymbol} from '../src/MapIcons'

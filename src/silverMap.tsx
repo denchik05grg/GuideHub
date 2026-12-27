@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import data from '../public/maps/silver/locations.json'
+import data from './silverMapData.json'
 import {worldMapSchema,markerKinds,type WorldMap,type MapMarker} from './mapData'
 import {t,registerNames} from './i18n'
 
