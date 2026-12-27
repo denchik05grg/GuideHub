@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera} from 'lucide-react'
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
-import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,type MapMarker} from './mapData'
+import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,type MapMarker} from './mapData'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 import {MapPointGuide,hasChestGuide} from './MapPointGuide'
@@ -44,6 +44,8 @@ registerNames({
   'Region':'Район','Collectible':'Коллекционный предмет','Gift from 21':'Подарок «21»','Oracle Stone':'Камень Оракула','Phone Booth':'Телефонная будка','Tower':'Башня',
   'Hethereau · June 2026 base':'Этеро · база 2026-06','Sunny Island':'Солнечный остров','Miguel':'Мигель','New Herland':'Новый Херланд','Huikong Quarter':'Квартал Хуэйкун','Unheard Shores':'Неслыханные берега','Bridge District':'Междумостье','Dusk District':'Сумеречный район','Unspecified district':'Район не уточнён',
   'Drag to pan; pinch or use the zoom controls.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.',
+  'All districts':'Все районы','Progress by district':'Прогресс по районам','Show district':'Показать район',
+  'Progress covers all GuideHub markers in the district. It is not the in-game exploration percentage.':'Прогресс считается по всем точкам GuideHub в районе. Это не процент исследования в игре.',
 })
 type View={x:number;y:number;width:number;height:number}
 
@@ -63,6 +65,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const [canvasSize,resizeCanvas]=useState({width:0,height:0})
   const [withPhoto,filterPhoto]=useState(false)
+  const [selectedRegion,setRegion]=useState('')
   const marker=map?.markers.find(p=>p.id===selected)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(frame.current!==undefined)cancelAnimationFrame(frame.current)}},[])
   function paintView(){
@@ -84,7 +87,7 @@ export function WorldMap({game,p,patch}:Editor){
     if(selection&&!selection.isCollapsed&&((selection.anchorNode&&svg.current?.contains(selection.anchorNode))||(selection.focusNode&&svg.current?.contains(selection.focusNode))))selection.removeAllRanges()
   }
   const fit=()=>{if(map)setView({x:0,y:0,width:map.width,height:map.height})}
-  useEffect(()=>{fit();select('');setAdding(false)},[map?.id])
+  useEffect(()=>{fit();select('');setAdding(false);setRegion('')},[map?.id])
   useEffect(()=>{
     const el=svg.current;if(!el)return
     const observer=new ResizeObserver(([entry])=>{const {width,height}=entry.contentRect;resizeCanvas(old=>old.width===width&&old.height===height?old:{width,height})})
@@ -152,6 +155,15 @@ export function WorldMap({game,p,patch}:Editor){
   }
   function changeMarker(values:Partial<MapMarker>){if(map&&marker)patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?{...p,...values}:p)}})}
   function focusMarker(pin:MapMarker){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,map.width/4),height=old.height*width/old.width;return {x:pin.x*map.width-width/2,y:pin.y*map.height-height/2,width,height}})}
+  function chooseRegion(next:string){setRegion(next);select('')}
+  function showRegion(){
+    if(!map||!region)return
+    const pins=map.markers.filter(p=>markerRegion(p)===region)
+    if(!pins.length)return
+    const xs=pins.map(p=>p.x*map.width),ys=pins.map(p=>p.y*map.height),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
+    const aspect=viewRef.current.width/viewRef.current.height,width=Math.max(map.width/16,(right-left)*1.2,(bottom-top)*1.2*aspect),height=width/aspect
+    setView({x:(left+right-width)/2,y:(top+bottom-height)/2,width,height})
+  }
   function down(event:PointerEvent<SVGSVGElement>){
     if(!map||event.button!==0)return
     event.preventDefault()
@@ -198,11 +210,14 @@ export function WorldMap({game,p,patch}:Editor){
     if(!d||d.moved||!map||!adding||suppressClick.current||busy||map.markers.length>=10000)return
     const point=svgPoint(event.clientX,event.clientY),position=point&&mapPosition(point.x,point.y,map.width,map.height)
     if(!position)return
-    const marker:MapMarker={id:crypto.randomUUID(),kind:'chest',...position,title:'',note:'',found:false}
+    const marker:MapMarker={id:crypto.randomUUID(),kind:'chest',...position,title:'',note:'',found:false,region:region||undefined}
     patch({worldMap:{...map,markers:[...map.markers,marker]}});select(marker.id);setAdding(false)
   }
   const photoGuides=game==='nte'&&!!map?.base
-  const visible=map?.markers.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(!photoGuides||!withPhoto||hasChestGuide(p.id))&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))??[]
+  const regions=mapRegionStats(map?.markers??[]),region=regions.some(p=>p.region===selectedRegion)?selectedRegion:''
+  const regionPins=map?.markers.filter(p=>!region||markerRegion(p)===region)??[]
+  const found=regionPins.filter(p=>p.found).length
+  const visible=regionPins.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(!photoGuides||!withPhoto||hasChestGuide(p.id))&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))
   const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
@@ -218,11 +233,16 @@ export function WorldMap({game,p,patch}:Editor){
       {map.base&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
       <div className="world-map-filters">
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
+        <label>{t('Район')}<select className="map-region-select" value={region} onChange={e=>chooseRegion(e.target.value)}><option value="">{t('Все районы')}</option>{regions.map(p=><option key={p.region} value={p.region}>{t(p.region)}</option>)}</select></label>
+        {region&&<button type="button" className="soft" onClick={showRegion}><MapPin size={16}/>{t('Показать район')}</button>}
         {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
         {photoGuides&&<label><input type="checkbox" checked={withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
-      <div className="world-map-summary"><b>{map.base?t(map.name):map.name}</b><span>{t('Найдено')}: {map.markers.filter(p=>p.found).length} / {map.markers.length}</span></div>
+      <div className="world-map-summary"><b>{map.base?t(map.name):map.name}</b><span>{region&&<>{t(region)} · </>}{t('Найдено')}: {found} / {regionPins.length}</span></div>
+      {!!regions.length&&<details className="map-region-progress"><summary>{t('Прогресс по районам')}</summary><p className="world-map-note">{t('Прогресс считается по всем точкам GuideHub в районе. Это не процент исследования в игре.')}</p><div className="map-region-grid">
+        {regions.map(p=><button type="button" className="map-region-card" key={p.region} aria-pressed={region===p.region} onClick={()=>chooseRegion(p.region)}><b>{t(p.region)}</b><span>{t('Найдено')}: {p.found} / {p.total} · {p.percent}%</span><progress max={p.total} value={p.found} aria-label={t(p.region)}/></button>)}
+      </div></details>}
       <div className="world-map-layout">
         <div className="world-map-canvas" ref={canvas}>
           <div className="world-map-controls">

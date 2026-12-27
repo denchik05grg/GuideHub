@@ -38,6 +38,15 @@ nav button:hover,.modes button:hover,.back-home:hover{background:var(--field)}
 .world-map-filters label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:.85rem}
 .world-map-filters input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
 .world-map-summary{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0;overflow-wrap:anywhere}
+.map-region-select{width:auto;max-width:220px}
+.map-region-progress{margin-bottom:16px;font-size:.85rem}
+.map-region-progress>summary{cursor:pointer;color:var(--ink);font-weight:750}
+.map-region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.map-region-card{display:grid;gap:6px;min-width:0;padding:12px;text-align:left;border:1px solid var(--edge);border-radius:10px;background:var(--panel);color:var(--ink)}
+.map-region-card[aria-pressed=true]{border-color:var(--accent)}
+.map-region-card b{overflow-wrap:anywhere}
+.map-region-card span{font-size:.78rem;color:var(--muted)}
+.map-region-card progress{width:100%;height:6px;accent-color:var(--accent)}
 .world-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
 .world-map-canvas{position:relative;min-width:0;overflow:hidden;background:#090d13;border:1px solid var(--edge);border-radius:14px}
 .world-map-canvas svg[role=group]{display:block;width:100%;height:clamp(350px,65vh,720px);touch-action:none;user-select:none;cursor:grab}

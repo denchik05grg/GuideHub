@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {worldMapSchema,importMapData,exportMap,exportMapProgress,mapPosition,type WorldMap} from '../src/mapData'
+import {worldMapSchema,importMapData,exportMap,exportMapProgress,mapPosition,markerRegion,mapRegionStats,type WorldMap} from '../src/mapData'
 import {empty,backup} from '../src/model'
 import {readFileSync} from 'node:fs'
 import {buildNteMap,mapCoordinates,nteMapRevision} from '../src/nteMap'
@@ -117,4 +117,20 @@ test('Chest photos have distinct licensed files and unambiguous coordinate match
     assert.equal(bytes.toString('ascii',8,12),'WEBP');hashes.add(createHash('sha256').update(bytes).digest('hex'))
   }
   assert.equal(hashes.size,4)
+})
+
+test('District progress groups missing regions safely and counts every stored marker',()=>{
+  const pins=fixture().markers
+  const markers=[{...pins[0],region:' A '},{...pins[1],region:'A'}, {...pins[0],id:'c',region:' '},{...pins[1],id:'d',region:'__proto__'}]
+  const groups=mapRegionStats(markers),a=groups.find(p=>p.region==='A')!
+  assert.equal(a.total,2);assert.equal(a.found,1);assert.equal(a.percent,50)
+  assert.equal(markerRegion(markers[2]),'Район не уточнён')
+  assert.equal(groups.find(p=>p.region==='__proto__')?.total,1)
+  assert.equal(groups.reduce((n,p)=>n+p.total,0),4)
+  assert.equal(markers[0].region,' A ');assert.deepEqual(mapRegionStats([]),[])
+  const map=buildNteMap(source,calibration).map
+  assert.equal(mapRegionStats(map.markers).reduce((n,p)=>n+p.total,0),375)
+  map.markers[0].found=true
+  const data=JSON.parse(JSON.stringify(exportMapProgress('nte',map))),fresh=buildNteMap(source,calibration).map
+  assert.equal(mapRegionStats(importMapData(data,'nte',fresh).map.markers).reduce((n,p)=>n+p.found,0),1)
 })

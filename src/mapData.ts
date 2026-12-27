@@ -15,6 +15,15 @@ export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
 }).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length&&(!m.base||(m.width===5632&&m.height===5632&&!!m.credits)))
 export type WorldMap=z.infer<typeof worldMapSchema>
 export type MapMarker=z.infer<typeof mapMarkerSchema>
+export const markerRegion=(pin:MapMarker)=>pin.region?.trim()||'Район не уточнён'
+export function mapRegionStats(markers:MapMarker[]){
+  const groups=new Map<string,{region:string;total:number;found:number;percent:number}>()
+  for(const pin of markers){
+    const region=markerRegion(pin),group=groups.get(region)??{region,total:0,found:0,percent:0}
+    group.total++;if(pin.found)group.found++;groups.set(region,group)
+  }
+  return [...groups.values()].map(p=>({...p,percent:Math.round(p.found*100/p.total)})).sort((a,b)=>a.region.localeCompare(b.region))
+}
 const progressSchema=z.object({kind:z.literal('guidehub-map-progress'),version:z.literal(1),
   game:z.enum(['nte','silver']),mapId:id,found:z.array(id).max(10000)})
 const mapExportSchema=z.object({kind:z.literal('guidehub-map'),version:z.literal(1),game:z.enum(['nte','silver']),map:worldMapSchema})
