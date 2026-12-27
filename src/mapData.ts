@@ -6,18 +6,22 @@ export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Су
 const id=z.string().min(1).max(100)
 const coordinate=z.number().finite().min(0).max(1)
 export const mapMarkerSchema=z.object({id,kind:z.enum(markerKinds),x:coordinate,y:coordinate,
-  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional(),symbol:z.enum(['gift','phone','tower','safe','mail','package']).optional()})
+  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional(),symbol:z.enum(['gift','phone','tower','safe','mail','package']).optional(),layer:id.optional()})
+const mapImage=z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/)
+const floorSchema=z.object({id,name:z.string().min(1).max(120),region:z.string().min(1).max(120),width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),image:mapImage.optional(),localBackdrop:z.boolean().optional()}).refine(f=>f.width*f.height<=40_000_000)
 const areaSchema=z.object({id,name:z.string().min(1).max(120),points:z.array(z.tuple([coordinate,coordinate])).min(3).max(500)})
 export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
   width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),
-  image:z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
+  image:mapImage,
   markers:z.array(mapMarkerSchema).max(10000),base:z.enum(['nte-hethereau-2026-06','silvernia-schematic-2026-12']).optional(),
-  areas:z.array(areaSchema).max(64).optional(),localBackdrop:z.boolean().optional(),
+  areas:z.array(areaSchema).max(64).optional(),localBackdrop:z.boolean().optional(),floors:z.array(floorSchema).max(64).optional(),
   credits:z.object({author:z.string().max(200),revision:z.string().max(100),license:z.enum(['AGPL-3.0','Source attribution notice']),text:z.string().min(1).max(40000),notice:z.string().max(1000)}).refine(c=>c.license!=='AGPL-3.0'||c.text.length>=1000).optional()
 }).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length&&(!m.areas||new Set(m.areas.map(p=>p.id)).size===m.areas.length)&&
-  (!m.base||(!!m.credits&&(m.base==='nte-hethereau-2026-06'?m.width===5632&&m.height===5632:m.width===6144&&m.height===4096&&!!m.areas?.length))))
+  (!m.base||(!!m.credits&&(m.base==='nte-hethereau-2026-06'?m.width===5632&&m.height===5632:m.width===6144&&m.height===4096&&!!m.areas?.length)))&&
+  (!m.floors?.length||(m.base==='silvernia-schematic-2026-12'&&new Set(m.floors.map(f=>f.id)).size===m.floors.length))&&m.markers.every(p=>!p.layer||m.floors?.some(f=>f.id===p.layer)))
 export type WorldMap=z.infer<typeof worldMapSchema>
 export type MapMarker=z.infer<typeof mapMarkerSchema>
+export const mapLayerMarkers=(markers:MapMarker[],layer='')=>markers.filter(p=>(p.layer??'')===layer)
 export const markerRegion=(pin:MapMarker)=>pin.region?.trim()||'Район не уточнён'
 export function mapRegionStats(markers:MapMarker[]){
   const groups=new Map<string,{region:string;total:number;found:number;percent:number}>()
@@ -57,6 +61,6 @@ export function mapPosition(x:number,y:number,width:number,height:number){
 
 export function nearestUnfoundMarkers(markers:MapMarker[],origin:MapMarker,size:Pick<WorldMap,'width'|'height'>,limit=5):MapMarker[]{
   if(!Number.isFinite(size.width)||!Number.isFinite(size.height)||size.width<=0||size.height<=0||!Number.isFinite(limit)||limit<=0)return []
-  return markers.filter(p=>p.id!==origin.id&&!p.found).map(pin=>({pin,distance:Math.hypot((pin.x-origin.x)*size.width,(pin.y-origin.y)*size.height)}))
+  return markers.filter(p=>p.id!==origin.id&&!p.found&&(p.layer??'')===(origin.layer??'')).map(pin=>({pin,distance:Math.hypot((pin.x-origin.x)*size.width,(pin.y-origin.y)*size.height)}))
     .sort((a,b)=>a.distance-b.distance||a.pin.id.localeCompare(b.pin.id)).slice(0,Math.floor(limit)).map(p=>p.pin)
 }

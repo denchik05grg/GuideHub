@@ -2,5 +2,5 @@ Gucia Library / Hyperlayer, Copyright (c) 2026 Hyperlayer.
 白银之城 · 非官方玩家地图；转载请保留署名与出处。
 Source: https://github.com/Mercynuonuo/gucia-library-map/tree/dcf0e7e87e89793ce8ba7c2fa4d2e11be8b2d69c
 The data file requests preservation of attribution and source when republishing. This is a source attribution notice, not a claim that map data is under MulanPSL.
-GuideHub converted published coordinates and district boundaries, omitted indoor and provisional points, and supplied working Russian labels. No game artwork, original base texture or guide screenshots are included.
+GuideHub converted published coordinates and district boundaries, included floor coordinates and omitted provisional points, and supplied working Russian labels. No game artwork, original base texture or guide screenshots are included.
 Game names and game-related rights belong to Elementa / Silver Studio.
