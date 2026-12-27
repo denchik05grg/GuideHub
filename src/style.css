@@ -41,6 +41,7 @@ nav button:hover,.modes button:hover,.back-home:hover{background:var(--field)}
 .world-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
 .world-map-canvas{position:relative;min-width:0;overflow:hidden;background:#090d13;border:1px solid var(--edge);border-radius:14px}
 .world-map-canvas svg[role=group]{display:block;width:100%;height:clamp(350px,65vh,720px);touch-action:none;user-select:none;cursor:grab}
+.world-map-canvas svg[role=group],.world-map-canvas svg[role=group] *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .world-map-canvas svg.placing{cursor:crosshair}
 .world-map-canvas [data-marker]{cursor:pointer;outline:none}
 .world-map-canvas svg[role=group]:active,.world-map-canvas svg[role=group]:active [data-marker]{cursor:grabbing}

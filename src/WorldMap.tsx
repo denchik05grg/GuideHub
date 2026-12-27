@@ -55,12 +55,31 @@ function readImage(file:File):Promise<string>{return new Promise((resolve,reject
 export function WorldMap({game,p,patch}:Editor){
   const map=p.worldMap,svg=useRef<SVGSVGElement>(null),canvas=useRef<HTMLDivElement>(null)
   const mounted=useRef(true),drag=useRef<{pointerId:number;x:number;y:number;view:View;inverse:DOMMatrix;moved:boolean;markerId?:string}|undefined>(undefined)
-  const [view,setView]=useState<View>({x:0,y:0,width:1000,height:700})
+  const viewRef=useRef<View>({x:0,y:0,width:1000,height:700}),frame=useRef<number|undefined>(undefined)
+  const [view,renderView]=useState<View>(viewRef.current)
   const touches=useRef(new Map<number,{x:number;y:number}>()),pinch=useRef<{distance:number;view:View;anchor:DOMPoint;inverse:DOMMatrix}|undefined>(undefined),suppressClick=useRef(false)
   const [adding,setAdding]=useState(false),[selected,select]=useState(''),[query,search]=useState(''),[hideFound,hide]=useState(false)
   const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const marker=map?.markers.find(p=>p.id===selected)
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(frame.current!==undefined)cancelAnimationFrame(frame.current)}},[])
+  function paintView(){
+    const next=viewRef.current
+    svg.current?.setAttribute('viewBox',`${next.x} ${next.y} ${next.width} ${next.height}`)
+  }
+  function setView(update:View|((old:View)=>View)){
+    if(frame.current!==undefined){cancelAnimationFrame(frame.current);frame.current=undefined}
+    viewRef.current=typeof update==='function'?update(viewRef.current):update
+    paintView();renderView(viewRef.current)
+  }
+  function panView(next:View){
+    viewRef.current=next
+    if(frame.current===undefined)frame.current=requestAnimationFrame(()=>{frame.current=undefined;paintView()})
+  }
+  function finishPan(){setView(viewRef.current)}
+  function clearMapSelection(){
+    const selection=window.getSelection()
+    if(selection&&!selection.isCollapsed&&((selection.anchorNode&&svg.current?.contains(selection.anchorNode))||(selection.focusNode&&svg.current?.contains(selection.focusNode))))selection.removeAllRanges()
+  }
   const fit=()=>{if(map)setView({x:0,y:0,width:map.width,height:map.height})}
   useEffect(()=>{fit();select('');setAdding(false)},[map?.id])
   function zoom(factor:number,anchor?:{x:number;y:number}){
@@ -78,6 +97,12 @@ export function WorldMap({game,p,patch}:Editor){
     const el=svg.current;if(!el||!map)return
     const wheel=(event:WheelEvent)=>{event.preventDefault();zoom(Math.exp(Math.max(-200,Math.min(200,event.deltaY))*.003),svgPoint(event.clientX,event.clientY))}
     el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel)
+  },[map?.id])
+  useEffect(()=>{
+    const el=svg.current;if(!el)return
+    const preventSelection=(event:Event)=>event.preventDefault()
+    el.addEventListener('selectstart',preventSelection)
+    return()=>el.removeEventListener('selectstart',preventSelection)
   },[map?.id])
   async function image(file?:File){
     if(!file)return
@@ -122,18 +147,20 @@ export function WorldMap({game,p,patch}:Editor){
   function down(event:PointerEvent<SVGSVGElement>){
     if(!map||event.button!==0)return
     event.preventDefault()
+    clearMapSelection()
     if(!touches.current.size)suppressClick.current=false
     touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY})
     if(touches.current.size===2){
+      finishPan()
       const [a,b]=[...touches.current.values()],inverse=svg.current?.getScreenCTM()?.inverse()
-      if(inverse){pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),view:{...view},anchor:new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(inverse),inverse};drag.current=undefined;suppressClick.current=true}
+      if(inverse){pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),view:{...viewRef.current},anchor:new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(inverse),inverse};drag.current=undefined;suppressClick.current=true}
       event.currentTarget.setPointerCapture(event.pointerId);return
     }
     const inverse=event.currentTarget.getScreenCTM()?.inverse()
     if(!inverse)return
     event.currentTarget.setPointerCapture(event.pointerId)
     const markerId=(event.target as Element).closest('[data-marker]')?.getAttribute('data-marker')??undefined
-    drag.current={pointerId:event.pointerId,x:event.clientX,y:event.clientY,view:{...view},inverse,moved:false,markerId}
+    drag.current={pointerId:event.pointerId,x:event.clientX,y:event.clientY,view:{...viewRef.current},inverse,moved:false,markerId}
   }
   function move(event:PointerEvent<SVGSVGElement>){
     if(!map)return
@@ -149,11 +176,13 @@ export function WorldMap({game,p,patch}:Editor){
     if(Math.hypot(dx,dy)>5)d.moved=true
     if(d.moved){
       suppressClick.current=true
+      clearMapSelection()
       const start=new DOMPoint(d.x,d.y).matrixTransform(d.inverse),point=new DOMPoint(event.clientX,event.clientY).matrixTransform(d.inverse)
-      setView({...d.view,x:d.view.x-(point.x-start.x),y:d.view.y-(point.y-start.y)})
+      panView({...d.view,x:d.view.x-(point.x-start.x),y:d.view.y-(point.y-start.y)})
     }
   }
   function up(event:PointerEvent<SVGSVGElement>){
+    finishPan()
     touches.current.delete(event.pointerId)
     if(pinch.current){pinch.current=undefined;drag.current=undefined;return}
     const d=drag.current;drag.current=undefined
@@ -193,7 +222,7 @@ export function WorldMap({game,p,patch}:Editor){
             <button aria-pressed={adding} onClick={()=>setAdding(!adding)}>{t(adding?'Отменить добавление':'Добавить точку')}</button>
           </div>
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
-            onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
+            onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             {map.base?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
             {visible.map(pin=><g key={pin.id} data-marker={pin.id} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
               onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
