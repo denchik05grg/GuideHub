@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {worldMapSchema,importMapData,exportMap,exportMapProgress,mapPosition,markerRegion,mapRegionStats,type WorldMap} from '../src/mapData'
 import {empty,backup} from '../src/model'
 import {readFileSync} from 'node:fs'
-import {buildNteMap,mapCoordinates,nteMapRevision} from '../src/nteMap'
+import {buildNteMap,mapCoordinates,nteMapRevision,reprojectNteMarkers} from '../src/nteMap'
 import {markerSymbol} from '../src/MapIcons'
 import {chestGuides,hasChestGuide} from '../src/MapPointGuide'
 import {createHash} from 'node:crypto'
@@ -133,4 +133,27 @@ test('District progress groups missing regions safely and counts every stored ma
   map.markers[0].found=true
   const data=JSON.parse(JSON.stringify(exportMapProgress('nte',map))),fresh=buildNteMap(source,calibration).map
   assert.equal(mapRegionStats(importMapData(data,'nte',fresh).map.markers).reduce((n,p)=>n+p.found,0),1)
+})
+
+test('Expanded-frame preparation preserves discoveries and personal data without changing the active map',()=>{
+  const current=buildNteMap(source,calibration).map
+  current.markers[0]={...current.markers[0],found:true,note:'Keep my note',title:'Personal title'}
+  current.markers.push({...fixture().markers[0],id:'personal',x:.5,y:.5})
+  const before=structuredClone(current),migrated=reprojectNteMarkers(current,calibration)
+  assert.deepEqual(current,before);assert.equal(migrated.length,current.markers.length)
+  for(let i=0;i<migrated.length;i++){
+    const {x:oldX,y:oldY,...oldData}=current.markers[i],{x,y,...data}=migrated[i]
+    assert.deepEqual(data,oldData);assert.ok(x>=0&&x<=1&&y>=0&&y<=1)
+    assert.ok(Math.abs(x-oldX)+Math.abs(y-oldY)>1e-4)
+  }
+  for(const points of Object.values(source.groups) as Array<Array<{id:string;x:number;y:number}>>)for(const p of points){
+    const pin=migrated.find(pin=>pin.id==='maante:'+p.id)
+    if(!pin)continue
+    assert.ok(Math.abs(pin.x-(.5+(p.x-calibration.worldBounds.center.x)/calibration.worldBounds.size.x))<1e-10)
+    assert.ok(Math.abs(pin.y-(.5+(p.y-calibration.worldBounds.center.y)/calibration.worldBounds.size.y))<1e-10)
+  }
+  assert.throws(()=>reprojectNteMarkers(fixture(),calibration))
+  assert.throws(()=>reprojectNteMarkers(current,{...calibration,coordinateFrame:'unknown'}))
+  assert.throws(()=>reprojectNteMarkers(current,{...calibration,worldBounds:{...calibration.worldBounds,size:{x:1,y:1}}}))
+  assert.deepEqual(current,before)
 })

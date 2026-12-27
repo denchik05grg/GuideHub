@@ -21,6 +21,24 @@ export function mapCoordinates(x:number,y:number,anchors:Anchor[],size:number){
   return {x:(p.map[0]+u*(a.map[0]-p.map[0])+v*(b.map[0]-p.map[0]))/size,y:(p.map[1]+u*(a.map[1]-p.map[1])+v*(b.map[1]-p.map[1]))/size}
 }
 
+// Prepare coordinates for the expanded frame. Activating its artwork is a separate step.
+export function reprojectNteMarkers(current:WorldMap,calibration:unknown):MapMarker[]{
+  const map=worldMapSchema.parse(current)
+  if(map.base!==nteMapId)throw new Error('Expected the legacy NTE map')
+  const frameData=calibrationSchema.extend({coordinateFrame:z.literal('map-2026-08'),sourceWidth:z.literal(13056),sourceHeight:z.literal(13056),
+    worldBounds:z.object({center:z.object({x:z.number().finite(),y:z.number().finite()}),size:z.object({x:z.number().finite().positive(),y:z.number().finite().positive()})})
+  }).parse(calibration)
+  const legacy=frameData.previousFrames.find(f=>f.coordinateFrame==='map-2026-06')
+  if(!legacy||legacy.sourceWidth!==11264)throw new Error('Invalid map calibration')
+  const inverse=legacy.points.map(p=>({raw:p.map,map:p.raw})),bounds=frameData.worldBounds
+  return map.markers.map(pin=>{
+    const world=mapCoordinates(pin.x*legacy.sourceWidth,pin.y*legacy.sourceWidth,inverse,1)
+    const x=.5+(world.x-bounds.center.x)/bounds.size.x,y=.5+(world.y-bounds.center.y)/bounds.size.y
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)throw new Error('Marker is outside the expanded map')
+    return {...pin,x,y}
+  })
+}
+
 const groups:Record<string,{kind:MapMarker['kind'];title:string;symbol?:MapMarker['symbol']}>={
   'gift-21':{kind:'chest',title:'Подарок «21»',symbol:'gift'},'oracle-stone':{kind:'collectible',title:'Камень Оракула'},
   phonebooth:{kind:'teleport',title:'Телефонная будка',symbol:'phone'},tower:{kind:'teleport',title:'Башня',symbol:'tower'}
