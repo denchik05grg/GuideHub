@@ -1,0 +1,42 @@
+import {z} from 'zod'
+import type {Game} from './catalog'
+
+export const markerKinds=['chest','teleport','resource','boss','note'] as const
+export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Сундук',teleport:'Телепорт',resource:'Ресурс',boss:'Босс',note:'Заметка'}
+const id=z.string().min(1).max(100)
+const coordinate=z.number().finite().min(0).max(1)
+export const mapMarkerSchema=z.object({id,kind:z.enum(markerKinds),x:coordinate,y:coordinate,
+  title:z.string().max(120),note:z.string().max(2000),found:z.boolean()})
+export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
+  width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),
+  image:z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
+  markers:z.array(mapMarkerSchema).max(10000)
+}).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length)
+export type WorldMap=z.infer<typeof worldMapSchema>
+export type MapMarker=z.infer<typeof mapMarkerSchema>
+const progressSchema=z.object({kind:z.literal('guidehub-map-progress'),version:z.literal(1),
+  game:z.enum(['nte','silver']),mapId:id,found:z.array(id).max(10000)})
+const mapExportSchema=z.object({kind:z.literal('guidehub-map'),version:z.literal(1),game:z.enum(['nte','silver']),map:worldMapSchema})
+
+export function exportMap(game:Game,map:WorldMap){return {kind:'guidehub-map' as const,version:1 as const,game,map}}
+export function exportMapProgress(game:Game,map:WorldMap){return {kind:'guidehub-map-progress' as const,version:1 as const,game,mapId:map.id,found:map.markers.filter(p=>p.found).map(p=>p.id)}}
+export function importMapData(value:unknown,game:Game,current?:WorldMap):{map:WorldMap;mode:'map'|'progress';unknown:number}{
+  const progress=progressSchema.safeParse(value)
+  if(progress.success){
+    const data=progress.data
+    if(data.game!==game)throw new Error('Этот файл относится к другой игре.')
+    if(!current||current.id!==data.mapId)throw new Error('Прогресс относится к другой карте. Сначала импортируй полную карту.')
+    const found=new Set(data.found),known=new Set(current.markers.map(p=>p.id))
+    return {mode:'progress',unknown:[...found].filter(id=>!known.has(id)).length,
+      map:{...current,markers:current.markers.map(p=>({...p,found:p.found||found.has(p.id)}))}}
+  }
+  const result=mapExportSchema.safeParse(value)
+  if(!result.success)throw new Error('Не удалось прочитать карту. Поддерживаются файлы экспорта GuideHub.')
+  if(result.data.game!==game)throw new Error('Этот файл относится к другой игре.')
+  return {map:result.data.map,mode:'map',unknown:0}
+}
+
+export function mapPosition(x:number,y:number,width:number,height:number){
+  if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0||x<0||y<0||x>width||y>height)return undefined
+  return {x:x/width,y:y/height}
+}

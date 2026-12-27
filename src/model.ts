@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {roles, type Game} from './catalog'
 import {combatSchema,actionKinds} from './combat'
+import {worldMapSchema} from './mapData'
 
 const name=z.string().trim().min(1).max(80)
 const n=z.number().nonnegative().max(1e7)
@@ -20,6 +21,7 @@ export const teamEffectSchema=z.object({
 }).refine(e=>e.end>e.start)
 export type TeamEffect=z.infer<typeof teamEffectSchema>
 export const profileSchema=z.object({
+  worldMap:worldMapSchema.optional(),
   favorites:z.array(z.string().max(200)).max(500),heroes:z.array(heroSchema).max(150),gear:z.array(gearSchema).max(500),
   config, rotations:z.record(z.string(),config).optional(),teamEffects:z.array(teamEffectSchema).max(100).optional(),
   loadouts:z.record(z.string(),z.object({weapon:z.string().trim().max(80),set:z.string().trim().max(80),weaponRank:z.number().int().min(1).max(5).optional()})).optional(),
