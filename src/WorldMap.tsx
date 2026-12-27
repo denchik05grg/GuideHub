@@ -4,6 +4,7 @@ import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,type MapMarker} from './mapData'
 import {loadNteMap,nteMapSource} from './nteMap'
+import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 
 registerNames({
   'World map':'Карта мира','Your map, markers and exploration progress':'Своя карта, точки и прогресс исследования',
@@ -43,7 +44,6 @@ registerNames({
   'Hethereau · June 2026 base':'Этеро · база 2026-06','Sunny Island':'Солнечный остров','Miguel':'Мигель','New Herland':'Новый Херланд','Huikong Quarter':'Квартал Хуэйкун','Unheard Shores':'Неслыханные берега','Bridge District':'Междумостье','Dusk District':'Сумеречный район','Unspecified district':'Район не уточнён',
   'Drag to pan; pinch or use the zoom controls.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.',
 })
-const colors={chest:'#e9be66',teleport:'#6fc4ef',resource:'#80c987',boss:'#ed8585',note:'#c2a2ed',collectible:'#9ea4ff'}
 type View={x:number;y:number;width:number;height:number}
 
 function download(value:unknown,name:string){
@@ -60,6 +60,7 @@ export function WorldMap({game,p,patch}:Editor){
   const touches=useRef(new Map<number,{x:number;y:number}>()),pinch=useRef<{distance:number;view:View;anchor:DOMPoint;inverse:DOMMatrix}|undefined>(undefined),suppressClick=useRef(false)
   const [adding,setAdding]=useState(false),[selected,select]=useState(''),[query,search]=useState(''),[hideFound,hide]=useState(false)
   const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
+  const [canvasSize,resizeCanvas]=useState({width:0,height:0})
   const marker=map?.markers.find(p=>p.id===selected)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(frame.current!==undefined)cancelAnimationFrame(frame.current)}},[])
   function paintView(){
@@ -82,6 +83,11 @@ export function WorldMap({game,p,patch}:Editor){
   }
   const fit=()=>{if(map)setView({x:0,y:0,width:map.width,height:map.height})}
   useEffect(()=>{fit();select('');setAdding(false)},[map?.id])
+  useEffect(()=>{
+    const el=svg.current;if(!el)return
+    const observer=new ResizeObserver(([entry])=>{const {width,height}=entry.contentRect;resizeCanvas(old=>old.width===width&&old.height===height?old:{width,height})})
+    observer.observe(el);return()=>observer.disconnect()
+  },[map?.id])
   function zoom(factor:number,anchor?:{x:number;y:number}){
     if(!map)return
     setView(old=>{const width=Math.max(map.width/16,Math.min(map.width*2,old.width*factor)),ratio=width/old.width
@@ -194,7 +200,7 @@ export function WorldMap({game,p,patch}:Editor){
     patch({worldMap:{...map,markers:[...map.markers,marker]}});select(marker.id);setAdding(false)
   }
   const visible=map?.markers.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))??[]
-  const radius=view.width/70
+  const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
     <div className="actions world-map-tools">
@@ -209,7 +215,7 @@ export function WorldMap({game,p,patch}:Editor){
       {map.base&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
       <div className="world-map-filters">
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
-        {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><span style={{color:colors[kind]}}>●</span>{t(markerLabels[kind])}</label>)}
+        {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
       </div>
       <div className="world-map-summary"><b>{map.base?t(map.name):map.name}</b><span>{t('Найдено')}: {map.markers.filter(p=>p.found).length} / {map.markers.length}</span></div>
@@ -223,11 +229,11 @@ export function WorldMap({game,p,patch}:Editor){
           </div>
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
+            <MapIconDefinitions/>
             {map.base?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
-            {visible.map(pin=><g key={pin.id} data-marker={pin.id} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
+            {visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*map.width} ${pin.y*map.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
               onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
-              <circle cx={pin.x*map.width} cy={pin.y*map.height} r={radius} fill={pin.found?'#29343a':colors[pin.kind]} stroke={selected===pin.id?'white':'#10131c'} strokeWidth={radius*.15}/>
-              <text x={pin.x*map.width} y={pin.y*map.height} textAnchor="middle" dominantBaseline="central" fontSize={radius*1.1} fill={pin.found?'#b6d2c3':'#11151d'} pointerEvents="none">{pin.found?'✓':markerKinds.indexOf(pin.kind)+1}</text>
+              <title>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</title><MapMarkerGraphic pin={pin} radius={radius} selected={selected===pin.id}/>
             </g>)}
           </svg>
           <small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.')}</small>
@@ -242,7 +248,7 @@ export function WorldMap({game,p,patch}:Editor){
             <button className={marker.found?'soft':'primary'} type="button" onClick={()=>changeMarker({found:!marker.found})}><Check size={16}/>{t(marker.found?'Отметить ненайденным':'Отметить найденным')}</button>
             <button className="soft" type="button" onClick={()=>{if(confirm(t('Удалить эту точку?'))){patch({worldMap:{...map,markers:map.markers.filter(p=>p.id!==marker.id)}});select('')}}}><Trash2 size={16}/>{t('Удалить точку')}</button>
           </form>:<p>{t('Выбери точку на карте или в списке.')}</p>}
-          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><span style={{color:colors[pin.kind]}}>{pin.found?'✓':'●'}</span>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</button>)}</div>
+          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
         </aside>
       </div>
     </>}

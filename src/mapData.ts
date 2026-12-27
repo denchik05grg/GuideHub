@@ -6,7 +6,7 @@ export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Су
 const id=z.string().min(1).max(100)
 const coordinate=z.number().finite().min(0).max(1)
 export const mapMarkerSchema=z.object({id,kind:z.enum(markerKinds),x:coordinate,y:coordinate,
-  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional()})
+  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional(),symbol:z.enum(['gift','phone','tower']).optional()})
 export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
   width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),
   image:z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),

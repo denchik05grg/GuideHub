@@ -4,6 +4,7 @@ import {worldMapSchema,importMapData,exportMap,exportMapProgress,mapPosition,typ
 import {empty,backup} from '../src/model'
 import {readFileSync} from 'node:fs'
 import {buildNteMap,mapCoordinates,nteMapRevision} from '../src/nteMap'
+import {markerSymbol} from '../src/MapIcons'
 
 const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aun0AAAAASUVORK5CYII='
 const fixture=():WorldMap=>({id:'map-one',name:'My map',width:1000,height:700,image,markers:[
@@ -64,6 +65,9 @@ test('Licensed NTE snapshot uses the older base anchors and stable location iden
   assert.equal(map.markers.filter(p=>p.kind==='chest').length,88)
   assert.equal(map.markers.filter(p=>p.kind==='teleport').length,24)
   assert.equal(map.markers.filter(p=>p.kind==='collectible').length,263)
+  assert.equal(map.markers.filter(p=>markerSymbol(p)==='gift').length,88)
+  assert.equal(map.markers.filter(p=>markerSymbol(p)==='phone').length,18)
+  assert.equal(map.markers.filter(p=>markerSymbol(p)==='tower').length,6)
   assert.equal(new Set(map.markers.map(p=>p.id)).size,375)
   assert.deepEqual(importMapData(exportMap('nte',map),'nte').map,map)
   assert.ok(exportMap('nte',map).map.credits?.text.includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
@@ -80,4 +84,16 @@ test('Refreshing NTE source preserves found progress, personal edits and persona
   assert.throws(()=>buildNteMap({...source,revision:'other'},calibration))
   assert.throws(()=>buildNteMap(source,{previousFrames:[]}))
   assert.equal(source.revision,nteMapRevision)
+})
+
+test('Marker icons distinguish object types and support existing saved maps',()=>{
+  const pin=fixture().markers[0]
+  for(const kind of ['chest','teleport','resource','boss','note','collectible'] as const)assert.equal(markerSymbol({...pin,kind}),kind)
+  assert.equal(markerSymbol({...pin,kind:'teleport',title:'Телефонная будка #001'}),'phone')
+  assert.equal(markerSymbol({...pin,kind:'teleport',title:'Tower #001'}),'tower')
+  assert.equal(markerSymbol({...pin,kind:'boss',symbol:'phone'}),'boss')
+  const map=buildNteMap(source,calibration).map
+  delete map.markers[0].symbol;map.markers[0].title='Personal name'
+  const updated=buildNteMap(source,calibration,map).map.markers[0]
+  assert.equal(updated.title,'Personal name');assert.equal(updated.symbol,'gift')
 })

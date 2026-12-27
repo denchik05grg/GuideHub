@@ -21,9 +21,9 @@ export function mapCoordinates(x:number,y:number,anchors:Anchor[],size:number){
   return {x:(p.map[0]+u*(a.map[0]-p.map[0])+v*(b.map[0]-p.map[0]))/size,y:(p.map[1]+u*(a.map[1]-p.map[1])+v*(b.map[1]-p.map[1]))/size}
 }
 
-const groups:Record<string,{kind:MapMarker['kind'];title:string}>={
-  'gift-21':{kind:'chest',title:'Подарок «21»'},'oracle-stone':{kind:'collectible',title:'Камень Оракула'},
-  phonebooth:{kind:'teleport',title:'Телефонная будка'},tower:{kind:'teleport',title:'Башня'}
+const groups:Record<string,{kind:MapMarker['kind'];title:string;symbol?:MapMarker['symbol']}>={
+  'gift-21':{kind:'chest',title:'Подарок «21»',symbol:'gift'},'oracle-stone':{kind:'collectible',title:'Камень Оракула'},
+  phonebooth:{kind:'teleport',title:'Телефонная будка',symbol:'phone'},tower:{kind:'teleport',title:'Башня',symbol:'tower'}
 }
 const regions:Record<string,string>={
   '向阳岛':'Солнечный остров','米格尔区':'Мигель','米尔格':'Мигель','新赫兰德区':'Новый Херланд','新赫兰德':'Новый Херланд',
@@ -36,11 +36,11 @@ export function buildNteMap(raw:unknown,calibration:unknown,current?:WorldMap){
   for(const [key,points] of Object.entries(data.groups))for(const [index,p] of points.entries()){
     const position=mapCoordinates(p.x,p.y,frame.points,frame.sourceWidth)
     if(position.x<0||position.x>1||position.y<0||position.y>1){skipped++;continue}
-    markers.push({id:'maante:'+p.id,kind:groups[key].kind,...position,title:groups[key].title+' #'+String(index+1).padStart(3,'0'),note:'',found:false,region:regions[p.district]??'Район не уточнён'})
+    markers.push({id:'maante:'+p.id,kind:groups[key].kind,symbol:groups[key].symbol,...position,title:groups[key].title+' #'+String(index+1).padStart(3,'0'),note:'',found:false,region:regions[p.district]??'Район не уточнён'})
   }
   if(current?.base===nteMapId){
     const previous=new Map(current.markers.map(p=>[p.id,p]))
-    for(let i=0;i<markers.length;i++)markers[i]=previous.get(markers[i].id)??markers[i]
+    for(let i=0;i<markers.length;i++){const old=previous.get(markers[i].id);if(old)markers[i]={...markers[i],...old,symbol:old.symbol??markers[i].symbol}}
     const known=new Set(markers.map(p=>p.id));markers.push(...current.markers.filter(p=>!known.has(p.id)))
   }
   return {map:worldMapSchema.parse({id:nteMapId,base:nteMapId,name:'Этеро · база 2026-06',width:5632,height:5632,image:emptyImage,markers,
