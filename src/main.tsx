@@ -107,7 +107,7 @@ function App(){
         <p className="lobby-lead">Выбери игру, открой героя и найди подходящее оружие, сеты и команду.</p>
         <div className="covers">{(['nte','silver'] as const).map(id=>
           <button key={id} className={'cover '+id} onClick={()=>{setGame(id);setHome(false);setFocus('');go('Гайдотека');window.scrollTo(0,0)}}>
-            {theme==='game'&&<img alt="" src={import.meta.env.BASE_URL+(id==='nte'?'art/nanally.jpg':'art/cinderella.webp')}/>}
+            {theme==='game'&&<img alt="" src={import.meta.env.BASE_URL+'art/cover-'+id+'.jpg'}/>}
             <span className="version">Версия {games[id].version}</span>
             <span className="cover-copy"><b>{games[id].title}</b>
               <span>{catalog[id].filter(g=>g.hero).length} персонажей · {catalog[id].filter(g=>g.category==='Снаряжение').length} предметов</span>
