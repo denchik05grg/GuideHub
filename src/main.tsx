@@ -171,7 +171,7 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
       <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>Все персонажи</button>
       <div className="row profile-head hero-banner">
         <img className="portrait" src={import.meta.env.BASE_URL+'art/'+page.art+'.webp'} alt=""/>
-        <div><span className="kicker">{info.title} · {info.version}</span><h1>{page.title}</h1></div>
+        <div><span className="kicker">{info.title} · {info.version}</span><h1>{ru(page.title)}</h1></div>
       </div>
       <div className="actions">
         {p.heroes.some(h=>h.name===page.hero)?<>

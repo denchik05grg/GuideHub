@@ -211,7 +211,7 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
     {(g.type||g.item?.kind==='motives')&&<UpgradeMaterials key={g.path} card={g}/>}
     {g.hero&&tab==='Способности'&&<TalentGrowth key={slug} card={g}/>}
     {g.hero&&<section hidden={tab!=='Урон'}>
-      <h3>Урон в секунду · {g.title}</h3>
+      <h3>Урон в секунду · {ru(g.title)}</h3>
       <Compare guide={g} p={p}/>
       {builds.length>0&&<h3>Комплекты из аккаунта</h3>}
       {builds.map(({g,dps,valid,events})=><div className="slot" key={g.id}>
