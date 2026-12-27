@@ -72,6 +72,8 @@ registerNames({
   'GuideHub progress for this district and layer, not the in-game exploration percentage.':'Прогресс считается по всем точкам GuideHub в районе и выбранном слое. Это не процент исследования в игре.',
   'Provisional source markers are excluded. Surface and underground levels are counted separately.':'Предварительные точки источника исключены. Поверхность и подземные уровни считаются отдельно.',
   'This is a district schematic, not a street map.':'Это схема районов, а не карта улиц.',
+  'Search results across all districts and layers':'Результаты поиска по всем районам и слоям',
+  'Object type and Hide found filters still apply.':'Фильтры типов и скрытие найденного учитываются.',
 })
 type View={x:number;y:number;width:number;height:number}
 
@@ -94,6 +96,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [withPhoto,filterPhoto]=useState(false)
   const [selectedRegion,setRegion]=useState('')
   const [selectedLayer,setLayer]=useState('')
+  const searchTarget=useRef<MapMarker|undefined>(undefined)
   const floor=map?.base===silverMapId?map.floors?.find(f=>f.id===selectedLayer):undefined,layer=floor?.id??''
   const dimensions={width:floor?.width??map?.width??1000,height:floor?.height??map?.height??700}
   const backdropAvailable=!!map&&hasSilverBackdrop(map,layer),backdropShown=floor?!!floor.image&&floor.localBackdrop!==false:!!map?.localBackdrop
@@ -118,7 +121,12 @@ export function WorldMap({game,p,patch}:Editor){
     if(selection&&!selection.isCollapsed&&((selection.anchorNode&&svg.current?.contains(selection.anchorNode))||(selection.focusNode&&svg.current?.contains(selection.focusNode))))selection.removeAllRanges()
   }
   const fit=()=>{if(map)setView({x:0,y:0,...dimensions})}
-  useEffect(()=>{fit();select('');setAdding(false);setRegion('')},[map?.id,layer,dimensions.width,dimensions.height])
+  useEffect(()=>{
+    fit()
+    const target=searchTarget.current;searchTarget.current=undefined
+    if(target&&(target.layer??'')===layer)focusMarker(target);else select('')
+    setAdding(false);setRegion('')
+  },[map?.id,layer,dimensions.width,dimensions.height])
   useEffect(()=>{setLayer('')},[map?.id])
   useEffect(()=>{
     if(map?.base===silverMapId&&!map.floors?.length)patch({worldMap:loadSilverMap(map)})
@@ -228,6 +236,12 @@ export function WorldMap({game,p,patch}:Editor){
     return {title:title===(map?.base?t(original):original).trim()?original:title,kind:data.get('kind') as MapMarker['kind'],note:String(data.get('note')).trim()}
   }
   function focusMarker(pin:MapMarker){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,dimensions.width/4),height=old.height*width/old.width;return {x:pin.x*dimensions.width-width/2,y:pin.y*dimensions.height-height/2,width,height}})}
+  function openSearchMarker(pin:MapMarker){
+    setRegion('')
+    if((pin.layer??'')===layer)focusMarker(pin)
+    else{searchTarget.current=pin;setLayer(pin.layer??'')}
+    canvas.current?.scrollIntoView({block:'nearest'})
+  }
   function collectAndNext(form:HTMLFormElement|null){
     if(!map||!marker||!nearby.length)return
     const next=nearby[0],updated:MapMarker={...marker,...(form?markerFormValues(form):{}),found:true}
@@ -298,7 +312,9 @@ export function WorldMap({game,p,patch}:Editor){
   const regions=mapRegionStats(layerPins),region=regions.some(p=>p.region===selectedRegion)?selectedRegion:''
   const regionPins=layerPins.filter(p=>!region||markerRegion(p)===region)
   const found=regionPins.filter(p=>p.found).length
-  const visible=regionPins.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(!photoGuides||!withPhoto||hasChestGuide(p.id))&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))
+  const term=query.trim().toLowerCase(),globalSearch=map?.base===silverMapId&&!!term
+  const matches=(pin:MapMarker)=>kinds.includes(pin.kind)&&(!hideFound||!pin.found)&&(!photoGuides||!withPhoto||hasChestGuide(pin.id))&&[pin.title,map?.base?t(pin.title):'',pin.note,markerLabels[pin.kind],t(markerLabels[pin.kind])].join(' ').toLowerCase().includes(term)
+  const visible=regionPins.filter(matches),listPins=globalSearch?map.markers.filter(matches):visible
   const nearby=map?.base===silverMapId&&marker?nearestUnfoundMarkers(visible,marker,dimensions):[]
   const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
@@ -365,7 +381,8 @@ export function WorldMap({game,p,patch}:Editor){
           {map.base===silverMapId&&marker&&<section className="world-map-nearby"><h3>{t('Ближайшие несобранные точки')}</h3><p className="world-map-note">{t('Порядок по прямой в том же слое, с учётом фильтров. Это не пешеходный маршрут.')}</p>
             {nearby.length?nearby.map(pin=><button className="soft" type="button" key={pin.id} data-nearby={pin.id} aria-label={t('Перейти к точке')+': '+t(pin.title||markerLabels[pin.kind])} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/><span>{t(pin.title||markerLabels[pin.kind])}</span><ArrowRight size={14}/></button>):<p className="world-map-note">{t('В текущих фильтрах больше нет других несобранных точек.')}</p>}
           </section>}
-          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{photoGuides&&hasChestGuide(pin.id)&&<Camera size={14} className="map-photo-badge" aria-label={t('Фото места')}/>} {pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
+          {globalSearch&&<p className="world-map-note" aria-live="polite">{t('Результаты поиска по всем районам и слоям')}: {listPins.length}. {t('Фильтры типов и скрытие найденного учитываются.')}</p>}
+          <div className="world-map-list">{!listPins.length&&<p>{t('Подходящих точек нет.')}</p>}{listPins.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>globalSearch?openSearchMarker(pin):focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/><span className="map-search-label">{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{globalSearch&&<small>{t(map.floors?.find(f=>f.id===pin.layer)?.name??'Поверхность')} · {t(markerRegion(pin))}</small>}</span>{photoGuides&&hasChestGuide(pin.id)&&<Camera size={14} className="map-photo-badge" aria-label={t('Фото места')}/>} {pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
         </aside>
       </div>
     </>}
