@@ -1,18 +1,21 @@
 import {z} from 'zod'
 import type {Game} from './catalog'
 
-export const markerKinds=['chest','teleport','resource','boss','note','collectible'] as const
-export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Сундук',teleport:'Телепорт',resource:'Ресурс',boss:'Босс',note:'Заметка',collectible:'Коллекционный предмет'}
+export const markerKinds=['chest','teleport','resource','boss','note','collectible','challenge','quest'] as const
+export const markerLabels:Record<typeof markerKinds[number],string>={chest:'Сундук',teleport:'Телепорт',resource:'Ресурс',boss:'Босс',note:'Заметка',collectible:'Коллекционный предмет',challenge:'Испытание',quest:'Задание'}
 const id=z.string().min(1).max(100)
 const coordinate=z.number().finite().min(0).max(1)
 export const mapMarkerSchema=z.object({id,kind:z.enum(markerKinds),x:coordinate,y:coordinate,
-  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional(),symbol:z.enum(['gift','phone','tower']).optional()})
+  title:z.string().max(120),note:z.string().max(2000),found:z.boolean(),region:z.string().max(120).optional(),symbol:z.enum(['gift','phone','tower','safe','mail','package']).optional()})
+const areaSchema=z.object({id,name:z.string().min(1).max(120),points:z.array(z.tuple([coordinate,coordinate])).min(3).max(500)})
 export const worldMapSchema=z.object({id,name:z.string().min(1).max(200),
   width:z.number().int().min(1).max(20000),height:z.number().int().min(1).max(20000),
   image:z.string().max(12*1024*1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
-  markers:z.array(mapMarkerSchema).max(10000),base:z.literal('nte-hethereau-2026-06').optional(),
-  credits:z.object({author:z.string().max(200),revision:z.string().max(100),license:z.literal('AGPL-3.0'),text:z.string().min(1000).max(40000),notice:z.string().max(1000)}).optional()
-}).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length&&(!m.base||(m.width===5632&&m.height===5632&&!!m.credits)))
+  markers:z.array(mapMarkerSchema).max(10000),base:z.enum(['nte-hethereau-2026-06','silvernia-schematic-2026-12']).optional(),
+  areas:z.array(areaSchema).max(64).optional(),localBackdrop:z.boolean().optional(),
+  credits:z.object({author:z.string().max(200),revision:z.string().max(100),license:z.enum(['AGPL-3.0','Source attribution notice']),text:z.string().min(1).max(40000),notice:z.string().max(1000)}).refine(c=>c.license!=='AGPL-3.0'||c.text.length>=1000).optional()
+}).refine(m=>m.width*m.height<=40_000_000&&new Set(m.markers.map(p=>p.id)).size===m.markers.length&&(!m.areas||new Set(m.areas.map(p=>p.id)).size===m.areas.length)&&
+  (!m.base||(!!m.credits&&(m.base==='nte-hethereau-2026-06'?m.width===5632&&m.height===5632:m.width===6144&&m.height===4096&&!!m.areas?.length))))
 export type WorldMap=z.infer<typeof worldMapSchema>
 export type MapMarker=z.infer<typeof mapMarkerSchema>
 export const markerRegion=(pin:MapMarker)=>pin.region?.trim()||'Район не уточнён'
@@ -43,7 +46,7 @@ export function importMapData(value:unknown,game:Game,current?:WorldMap):{map:Wo
   const result=mapExportSchema.safeParse(value)
   if(!result.success)throw new Error('Не удалось прочитать карту. Поддерживаются файлы экспорта GuideHub.')
   if(result.data.game!==game)throw new Error('Этот файл относится к другой игре.')
-  if(result.data.map.base&&game!=='nte')throw new Error('Этот файл относится к другой игре.')
+  if(result.data.map.base&&(result.data.map.base==='nte-hethereau-2026-06'?'nte':'silver')!==game)throw new Error('Этот файл относится к другой игре.')
   return {map:result.data.map,mode:'map',unknown:0}
 }
 

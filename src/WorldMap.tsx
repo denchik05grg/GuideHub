@@ -6,6 +6,7 @@ import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,impo
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 import {MapPointGuide,hasChestGuide} from './MapPointGuide'
+import {loadSilverMap,silverMapId,silverMapSource,silverBackdropUrl,SilverMapBackground,hasSilverBackdrop} from './silverMap'
 
 registerNames({
   'World map':'Карта мира','Your map, markers and exploration progress':'Своя карта, точки и прогресс исследования',
@@ -46,6 +47,19 @@ registerNames({
   'Drag to pan; pinch or use the zoom controls.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.',
   'All districts':'Все районы','Progress by district':'Прогресс по районам','Show district':'Показать район',
   'Progress covers all GuideHub markers in the district. It is not the in-game exploration percentage.':'Прогресс считается по всем точкам GuideHub в районе. Это не процент исследования в игре.',
+  'Open Silver Palace schematic':'Открыть схему Silver Palace','Challenge':'Испытание','Quest':'Задание',
+  'This is a district schematic, not a street map. Indoor and provisional source markers are excluded.':'Это схема районов, а не карта улиц. Внутренние и непроверенные точки источника исключены.',
+  'Chest markers are shown initially. Enable other object types in the filters.':'Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.',
+  'Silver Palace schematic loaded.':'Схема Silver Palace загружена.',
+  'Add backdrop (6144 × 4096)':'Добавить подложку (6144 × 4096)','Show schematic':'Показать схему','Show my backdrop':'Показать мою подложку',
+  'Silver Palace needs a full 6144 × 4096 map in the same projection; a cropped screenshot will not align.':'Для Silver Palace нужна полная карта 6144 × 4096 в той же проекции; обрезанный скриншот не совпадёт с точками.',
+  'Backdrop added locally. Markers and progress were preserved; check their alignment.':'Подложка добавлена локально. Точки и прогресс сохранены; проверь их совмещение.',
+  'GuideHub original district schematic; coordinates by Hyperlayer.':'Оригинальная схема районов GuideHub; координаты Hyperlayer.',
+  'Source attribution notice':'Условия атрибуции источника',
+  'Game names and game-related rights belong to Elementa / Silver Studio.':'Игровые названия и права на игровые материалы принадлежат Elementa / Silver Studio.',
+  'Surface dataset marker; not verified in the game.':'Точка наземного набора источника; не проверена в игре.',
+  'Download backdrop to this device':'Загрузить подложку на устройство',
+  'The image is downloaded directly from GitHub and stored in this browser.':'Изображение загружается напрямую с GitHub и сохраняется в этом браузере.',
 })
 type View={x:number;y:number;width:number;height:number}
 
@@ -57,12 +71,13 @@ function readImage(file:File):Promise<string>{return new Promise((resolve,reject
 
 export function WorldMap({game,p,patch}:Editor){
   const map=p.worldMap,svg=useRef<SVGSVGElement>(null),canvas=useRef<HTMLDivElement>(null)
+  const mapRef=useRef(map);mapRef.current=map
   const mounted=useRef(true),drag=useRef<{pointerId:number;x:number;y:number;view:View;inverse:DOMMatrix;moved:boolean;markerId?:string}|undefined>(undefined)
   const viewRef=useRef<View>({x:0,y:0,width:1000,height:700}),frame=useRef<number|undefined>(undefined)
   const [view,renderView]=useState<View>(viewRef.current)
   const touches=useRef(new Map<number,{x:number;y:number}>()),pinch=useRef<{distance:number;view:View;anchor:DOMPoint;inverse:DOMMatrix}|undefined>(undefined),suppressClick=useRef(false)
   const [adding,setAdding]=useState(false),[selected,select]=useState(''),[query,search]=useState(''),[hideFound,hide]=useState(false)
-  const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
+  const [kinds,setKinds]=useState<string[]>(()=>p.worldMap?.base===silverMapId?['chest']:[...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const [canvasSize,resizeCanvas]=useState({width:0,height:0})
   const [withPhoto,filterPhoto]=useState(false)
   const [selectedRegion,setRegion]=useState('')
@@ -118,13 +133,21 @@ export function WorldMap({game,p,patch}:Editor){
   async function image(file?:File){
     if(!file)return
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024){setMessage('Выбери PNG, JPEG или WebP размером до 8 МБ.');return}
-    if(map&&!confirm(t('Заменить текущую карту? Скачай её копию, чтобы сохранить точки.')))return
+    const silverBackdrop=map?.base===silverMapId
+    if(map&&!silverBackdrop&&!confirm(t('Заменить текущую карту? Скачай её копию, чтобы сохранить точки.')))return
     setBusy(true)
     try{
       const bitmap=await createImageBitmap(file),width=bitmap.width,height=bitmap.height;bitmap.close()
       if(width*height>40_000_000||width>20000||height>20000)throw new Error('Изображение слишком большое. Максимум — 40 миллионов пикселей.')
+      if(silverBackdrop&&(width!==6144||height!==4096))throw new Error('Для Silver Palace нужна полная карта 6144 × 4096 в той же проекции; обрезанный скриншот не совпадёт с точками.')
       const data=await readImage(file)
-      if(mounted.current){patch({worldMap:worldMapSchema.parse({id:crypto.randomUUID(),name:file.name.slice(0,200),width,height,image:data,markers:[]})});setMessage('Изображение карты загружено.')}
+      if(mounted.current){
+        if(silverBackdrop&&map){
+          const latest=mapRef.current;if(latest?.base!==silverMapId||latest.id!==map.id)return
+          patch({worldMap:worldMapSchema.parse({...latest,image:data,localBackdrop:true})});setMessage('Подложка добавлена локально. Точки и прогресс сохранены; проверь их совмещение.')
+        }
+        else{patch({worldMap:worldMapSchema.parse({id:crypto.randomUUID(),name:file.name.slice(0,200),width,height,image:data,markers:[]})});setMessage('Изображение карты загружено.')}
+      }
     }catch(error){if(mounted.current)setMessage(error instanceof Error?error.message:'Не удалось открыть изображение.')}
     finally{if(mounted.current)setBusy(false)}
   }
@@ -134,7 +157,7 @@ export function WorldMap({game,p,patch}:Editor){
     setBusy(true)
     try{
       const imported=importMapData(JSON.parse(await file.text()),game,map)
-      if(imported.mode==='map'&&!imported.map.base){
+      if(imported.mode==='map'&&(!imported.map.base||imported.map.localBackdrop)){
         const response=await fetch(imported.map.image),bitmap=await createImageBitmap(await response.blob())
         const valid=bitmap.width===imported.map.width&&bitmap.height===imported.map.height;bitmap.close()
         if(!valid)throw new Error('Размеры изображения не совпадают с картой.')
@@ -151,6 +174,24 @@ export function WorldMap({game,p,patch}:Editor){
     setBusy(true)
     try{const result=await loadNteMap(map);if(mounted.current){patch({worldMap:result.map});setMessage(result.skipped?'Часть точек находится за пределами старой основы и не добавлена.':'Карта сообщества загружена.')}}
     catch{if(mounted.current)setMessage('Не удалось загрузить карту. Попробуй ещё раз.')}
+    finally{if(mounted.current)setBusy(false)}
+  }
+  function openSilver(){
+    if(busy)return
+    if(map&&map.base!==silverMapId&&!confirm(t('Заменить текущую карту? Скачай её копию, чтобы сохранить точки.')))return
+    try{patch({worldMap:loadSilverMap(map)});setKinds(['chest']);setMessage('Схема Silver Palace загружена.')}
+    catch{setMessage('Не удалось загрузить карту. Попробуй ещё раз.')}
+  }
+  async function downloadSilverBackdrop(){
+    if(busy||map?.base!==silverMapId)return
+    setBusy(true)
+    try{
+      const response=await fetch(silverBackdropUrl,{credentials:'omit',referrerPolicy:'no-referrer'})
+      if(!response.ok||Number(response.headers.get('content-length'))>8*1024*1024)throw new Error('Не удалось загрузить карту. Попробуй ещё раз.')
+      const blob=await response.blob()
+      if(blob.size>8*1024*1024)throw new Error('Выбери PNG, JPEG или WebP размером до 8 МБ.')
+      await image(new File([blob],'silver-source.webp',{type:'image/webp'}))
+    }catch{setMessage('Не удалось загрузить карту. Попробуй ещё раз.')}
     finally{if(mounted.current)setBusy(false)}
   }
   function changeMarker(values:Partial<MapMarker>){if(map&&marker)patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?{...p,...values}:p)}})}
@@ -213,7 +254,8 @@ export function WorldMap({game,p,patch}:Editor){
     const marker:MapMarker={id:crypto.randomUUID(),kind:'chest',...position,title:'',note:'',found:false,region:region||undefined}
     patch({worldMap:{...map,markers:[...map.markers,marker]}});select(marker.id);setAdding(false)
   }
-  const photoGuides=game==='nte'&&!!map?.base
+  const photoGuides=game==='nte'&&map?.base==='nte-hethereau-2026-06'
+  const filterKinds=markerKinds.filter(kind=>(kind!=='challenge'&&kind!=='quest')||map?.markers.some(p=>p.kind===kind))
   const regions=mapRegionStats(map?.markers??[]),region=regions.some(p=>p.region===selectedRegion)?selectedRegion:''
   const regionPins=map?.markers.filter(p=>!region||markerRegion(p)===region)??[]
   const found=regionPins.filter(p=>p.found).length
@@ -223,19 +265,23 @@ export function WorldMap({game,p,patch}:Editor){
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
     <div className="actions world-map-tools">
       {game==='nte'&&<button className="primary" disabled={busy} onClick={()=>void openNte()}>{t(map?.base?'Обновить базу точек':'Открыть карту Этеро')}</button>}
-      <label className="soft world-map-upload"><Upload size={16}/>{t('Загрузить изображение карты')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void image(e.target.files?.[0]);e.target.value=''}}/></label>
+      {game==='silver'&&<button className="primary" disabled={busy} onClick={openSilver}>{t(map?.base===silverMapId?'Обновить базу точек':'Открыть схему Silver Palace')}</button>}
+      <label className="soft world-map-upload"><Upload size={16}/>{t(map?.base===silverMapId?'Добавить подложку (6144 × 4096)':'Загрузить изображение карты')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void image(e.target.files?.[0]);e.target.value=''}}/></label>
+      {map&&hasSilverBackdrop(map)&&<button type="button" className="soft" onClick={()=>patch({worldMap:{...map,localBackdrop:!map.localBackdrop}})}>{t(map.localBackdrop?'Показать схему':'Показать мою подложку')}</button>}
+      {map?.base===silverMapId&&!hasSilverBackdrop(map)&&<button type="button" className="soft" disabled={busy} onClick={()=>void downloadSilverBackdrop()}><Download size={16}/>{t('Загрузить подложку на устройство')}</button>}
       <label className="soft world-map-upload"><Upload size={16}/>{t('Импорт карты / прогресса')}<input type="file" accept="application/json,.json" disabled={busy} onChange={e=>{void importFile(e.target.files?.[0]);e.target.value=''}}/></label>
       {map&&<><button className="soft" disabled={busy} onClick={()=>download(exportMap(game,map),'GuideHub-'+game+'-map.json')}><Download size={16}/>{t('Скачать карту')}</button>
       <button className="soft" disabled={busy} onClick={()=>download(exportMapProgress(game,map),'GuideHub-'+game+'-progress.json')}>{t('Скачать прогресс')}</button></>}
     </div>
     {message&&<p role="status">{t(message)}</p>}
-    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Загрузи скриншот карты')}</h2><p>{t('Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p>{game!=='nte'&&<p>{t('Готовой базы точек пока нет. Добавляй свои точки или импортируй карту GuideHub.')}</p>}</div>:<>
-      {map.base&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
+    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Открыть схему Silver Palace')}</h2><p>{t('Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p></div>:<>
+      {map.base==='nte-hethereau-2026-06'&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
+      {map.base===silverMapId&&<p className="world-map-note">{!map.localBackdrop&&t('Это схема районов, а не карта улиц. Внутренние и непроверенные точки источника исключены.')} {t('Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.')} {t('Названия мест — рабочий перевод.')} {!hasSilverBackdrop(map)&&t('Изображение загружается напрямую с GitHub и сохраняется в этом браузере.')}</p>}
       <div className="world-map-filters">
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
         <label>{t('Район')}<select className="map-region-select" value={region} onChange={e=>chooseRegion(e.target.value)}><option value="">{t('Все районы')}</option>{regions.map(p=><option key={p.region} value={p.region}>{t(p.region)}</option>)}</select></label>
         {region&&<button type="button" className="soft" onClick={showRegion}><MapPin size={16}/>{t('Показать район')}</button>}
-        {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
+        {filterKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
         {photoGuides&&<label><input type="checkbox" checked={withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
@@ -254,7 +300,7 @@ export function WorldMap({game,p,patch}:Editor){
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             <MapIconDefinitions/>
-            {map.base?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
+            {map.base==='nte-hethereau-2026-06'?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
             {visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*map.width} ${pin.y*map.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
               onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
               <title>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</title><MapMarkerGraphic pin={pin} radius={radius} selected={selected===pin.id}/>
@@ -265,10 +311,11 @@ export function WorldMap({game,p,patch}:Editor){
         <aside className="world-map-panel card">
           {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);changeMarker({title:String(f.get('title')).trim(),kind:f.get('kind') as MapMarker['kind'],note:String(f.get('note')).trim()})}}>
             {map.base&&marker.id.startsWith('maante:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p>{!hasChestGuide(marker.id)&&<p>{t('Этаж, условия доступа и фото для этой точки пока не проверены.')}</p>}</div>}
+            {map.base===silverMapId&&marker.id.startsWith('gucia:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p><p>{t('Точка наземного набора источника; не проверена в игре.')}</p></div>}
             {photoGuides&&markerSymbol(marker)==='gift'&&<MapPointGuide key={marker.id} id={marker.id}/>}
             <label>{t('Название точки')}<input name="title" maxLength={120} defaultValue={map.base?t(marker.title):marker.title} placeholder={t(markerLabels[marker.kind])}/></label>
             <label>{t('Тип точки')}<select name="kind" defaultValue={marker.kind}>{markerKinds.map(kind=><option key={kind} value={kind}>{t(markerLabels[kind])}</option>)}</select></label>
-            <label>{t('Описание')}<textarea name="note" maxLength={2000} defaultValue={marker.note}/></label>
+            <label>{t('Описание')}<textarea name="note" aria-label={t('Описание')} maxLength={2000} defaultValue={marker.note}/></label>
             <button className="soft" type="submit">{t('Сохранить точку')}</button>
             <button className={marker.found?'soft':'primary'} type="button" onClick={()=>changeMarker({found:!marker.found})}><Check size={16}/>{t(marker.found?'Отметить ненайденным':'Отметить найденным')}</button>
             <button className="soft" type="button" onClick={()=>{if(confirm(t('Удалить эту точку?'))){patch({worldMap:{...map,markers:map.markers.filter(p=>p.id!==marker.id)}});select('')}}}><Trash2 size={16}/>{t('Удалить точку')}</button>
@@ -277,7 +324,8 @@ export function WorldMap({game,p,patch}:Editor){
         </aside>
       </div>
     </>}
-    {map?.base&&<p className="world-map-note">MaaNTE-Map · AGPL-3.0 · <a href={nteMapSource} target="_blank" rel="noreferrer">{t('Источник и исходные данные')}</a> · <a href={import.meta.env.BASE_URL+'maps/nte/LICENSE-AGPL-3.0.txt'} target="_blank" rel="noreferrer">{t('Лицензия данных и тайлов')}</a><br/>{t('Неофициальная фанатская карта. Игровые материалы принадлежат Hotta Studio / Perfect World Games.')}</p>}
+    {map?.base==='nte-hethereau-2026-06'&&<p className="world-map-note">MaaNTE-Map · AGPL-3.0 · <a href={nteMapSource} target="_blank" rel="noreferrer">{t('Источник и исходные данные')}</a> · <a href={import.meta.env.BASE_URL+'maps/nte/LICENSE-AGPL-3.0.txt'} target="_blank" rel="noreferrer">{t('Лицензия данных и тайлов')}</a><br/>{t('Неофициальная фанатская карта. Игровые материалы принадлежат Hotta Studio / Perfect World Games.')}</p>}
+    {map?.base===silverMapId&&<p className="world-map-note">{t('Оригинальная схема районов GuideHub; координаты Hyperlayer.')} <a href={silverMapSource} target="_blank" rel="noreferrer">{t('Источник и исходные данные')}</a> · <a href={import.meta.env.BASE_URL+'maps/silver/ATTRIBUTION.txt'} target="_blank" rel="noreferrer">{t('Условия атрибуции источника')}</a><br/>{t('Игровые названия и права на игровые материалы принадлежат Elementa / Silver Studio.')}</p>}
     <p className="world-map-note">{t('Прогресс хранится на этом устройстве. Автосинхронизация с игрой не подключена.')}</p>
   </section>
 }

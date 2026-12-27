@@ -1,10 +1,12 @@
-import {Archive,Gift,Phone,RadioTower,Navigation,Leaf,Skull,StickyNote,Gem,Check} from 'lucide-react'
+import {Archive,Gift,Phone,RadioTower,Navigation,Leaf,Skull,StickyNote,Gem,Check,Vault,Mail,Package,Puzzle,ScrollText} from 'lucide-react'
 import type {MapMarker} from './mapData'
 
-const icons={chest:Archive,gift:Gift,phone:Phone,tower:RadioTower,teleport:Navigation,resource:Leaf,boss:Skull,note:StickyNote,collectible:Gem,check:Check}
+const icons={chest:Archive,gift:Gift,phone:Phone,tower:RadioTower,teleport:Navigation,resource:Leaf,boss:Skull,note:StickyNote,collectible:Gem,check:Check,safe:Vault,mail:Mail,package:Package,challenge:Puzzle,quest:ScrollText}
 export type MapSymbol=keyof typeof icons
-export const symbolColors:Record<MapSymbol,string>={chest:'#f5c56b',gift:'#f5c56b',phone:'#6bdcdb',tower:'#8cafff',teleport:'#7ecfff',resource:'#8cdb93',boss:'#ff969e',note:'#d4adff',collectible:'#aaa5ff',check:'#83d8ac'}
+export const symbolColors:Record<MapSymbol,string>={chest:'#f5c56b',gift:'#f5c56b',phone:'#6bdcdb',tower:'#8cafff',teleport:'#7ecfff',resource:'#8cdb93',boss:'#ff969e',note:'#d4adff',collectible:'#aaa5ff',check:'#83d8ac',safe:'#f5c56b',mail:'#e7ba8c',package:'#f2d39b',challenge:'#7bcbe0',quest:'#d4adff'}
 export function markerSymbol(pin:MapMarker):MapSymbol{
+  if(pin.kind==='chest'&&(pin.symbol==='safe'||pin.symbol==='mail'))return pin.symbol
+  if(pin.kind==='collectible'&&pin.symbol==='package')return 'package'
   if(pin.kind==='chest'&&(pin.symbol==='gift'||pin.id.startsWith('maante:gift-21-')))return 'gift'
   if(pin.kind==='teleport'){
     if(pin.symbol==='phone'||(!pin.symbol&&/^(Телефонная будка|Phone Booth) #\d+$/.test(pin.title)))return 'phone'
