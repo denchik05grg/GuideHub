@@ -1,3 +1,4 @@
+import {t as i18nText,numberLocale} from './i18n'
 import {useState} from 'react'
 import {PackageOpen, Sparkles} from 'lucide-react'
 import materialIcons from './materialIcons.json'
@@ -20,7 +21,7 @@ type HeroCost={
 }
 type Stages={name:string;steps:Cost[];levels:number[];source:string;note?:string}
 type Range=[number,number]
-const num=(value:number)=>value.toLocaleString('ru-RU')
+const num=(value:number)=>value.toLocaleString(numberLocale())
 const title=(key:string)=>ru((nte.labels as Record<string,string>)[key]??key)
 const sequence=(count:number)=>Array.from({length:count+1},(_,i)=>i+1)
 const url=(key:string)=>{
@@ -76,14 +77,14 @@ function MaterialIcon({name}:{name:string}){
   const [failed,setFailed]=useState(false)
   const src=(materialIcons as Record<string,string>)[name]
   const experience=name.startsWith('Опыт ')
-  return <span className="material-icon" title={experience?'Суммарный опыт':!src||failed?'Иконка материала пока недоступна':title(name)}>
+  return <span className="material-icon" title={i18nText(experience?'Суммарный опыт':!src||failed?'Иконка материала пока недоступна':title(name))}>
     {src&&!failed?<img src={import.meta.env.BASE_URL+src.replace(/^\//,'')} alt="" width={48} height={48} loading="lazy" onError={()=>setFailed(true)}/>:
-      experience?<Sparkles size={24} aria-label="Суммарный опыт"/>:<PackageOpen size={24} aria-label="Иконка материала пока недоступна"/>}
+      experience?<Sparkles size={24} aria-label={i18nText("Суммарный опыт")}/>:<PackageOpen size={24} aria-label={i18nText("Иконка материала пока недоступна")}/>}
   </span>
 }
 function List({items}:{items:Cost}){
   return <div className="farm-list">{Object.entries(items).map(([k,v])=>
-    <div key={k}><MaterialIcon name={k}/><span className="material-name">{title(k)}</span><b>× {num(v)}</b></div>
+    <div key={k}><MaterialIcon name={k}/><span className="material-name">{i18nText(title(k))}</span><b>× {i18nText(num(v))}</b></div>
   )}</div>
 }
 function CostTable({part,range,update}:{part:Stages;range:Range;update:(r:Range)=>void}){
@@ -92,20 +93,20 @@ function CostTable({part,range,update}:{part:Stages;range:Range;update:(r:Range)
   const selected=part.steps.slice(low,high)
   const toggle=part.steps.length===1
   return <details className="cost-card">
-    <summary><b>{toggle?(high?'Включено':'Пропустить'):label(low)+' → '+label(high)}</b>{part.name}</summary>
-    {part.note&&<p>{part.note}</p>}
-    {toggle?<label className="cost-check"><input type="checkbox" checked={high===1} onChange={ev=>update([0,Number(ev.target.checked)])}/>Включить в итог</label>:
+    <summary><b>{i18nText(toggle?(high?'Включено':'Пропустить'):label(low)+' → '+label(high))}</b>{i18nText(part.name)}</summary>
+    {i18nText(part.note&&<p>{i18nText(part.note)}</p>)}
+    {toggle?<label className="cost-check"><input type="checkbox" checked={high===1} onChange={ev=>update([0,Number(ev.target.checked)])}/>{i18nText("Включить в итог")}</label>:
       <div className="cost-range">
-        <label>Сейчас<select value={low} onChange={ev=>update([+ev.target.value,Math.max(high,+ev.target.value)])}>
+        <label>{i18nText("Сейчас")}<select value={low} onChange={ev=>update([+ev.target.value,Math.max(high,+ev.target.value)])}>
           {part.levels.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>
-        <label>Цель<select value={high} onChange={ev=>update([low,+ev.target.value])}>
+        <label>{i18nText("Цель")}<select value={high} onChange={ev=>update([low,+ev.target.value])}>
           {part.levels.map((n,i)=><option key={n} disabled={i<low} value={i}>{n}</option>)}</select></label>
       </div>}
     {selected.length?<><List items={sumCosts(selected)}/>
-      {selected.length>1&&<details><summary>По этапам</summary>{selected.map((cost,i)=><div key={i}>
+      {selected.length>1&&<details><summary>{i18nText("По этапам")}</summary>{selected.map((cost,i)=><div key={i}>
         <h4>{label(low+i)} → {label(low+i+1)}</h4><List items={cost}/>
-      </div>)}</details>}</>:<small>Этот раздел не входит в итог.</small>}
-    <a className="cost-source" target="_blank" rel="noreferrer" href={part.source}>Таблица материалов ↗</a>
+      </div>)}</details>}</>:<small>{i18nText("Этот раздел не входит в итог.")}</small>}
+    <a className="cost-source" target="_blank" rel="noreferrer" href={part.source}>{i18nText("Таблица материалов ↗")}</a>
   </details>
 }
 export function UpgradeMaterials({card}:{card:Guide}){
@@ -128,33 +129,33 @@ export function UpgradeMaterials({card}:{card:Guide}){
   const extra=parts.slice(skillEnd)
   const direct=card.hero?(e?'Дуга':'Мотив'):ru(item)
   return <div className="materials">
-    <h3>Материалы прокачки</h3>
-    {(e||card.type)&&<p>Полный расчёт включает опыт с 1 до 80. Отключи его для частичной прокачки.</p>}
-    {card.hero&&<p>По умолчанию выбран путь до максимума. Раскрой раздел, чтобы указать текущий и целевой уровни.</p>}
-    {e&&!parts.some(x=>x.name==='Пассивные навыки')&&<p>Предварительные данные версии 1.6. Пассивные и городские способности пока не учтены.</p>}
-    {card.hero&&<>
-      <h4>Персонаж</h4>
+    <h3>{i18nText("Материалы прокачки")}</h3>
+    {(e||card.type)&&<p>{i18nText("Полный расчёт включает опыт с 1 до 80. Отключи его для частичной прокачки.")}</p>}
+    {i18nText(card.hero&&<p>{i18nText("По умолчанию выбран путь до максимума. Раскрой раздел, чтобы указать текущий и целевой уровни.")}</p>)}
+    {e&&!parts.some(x=>x.name==='Пассивные навыки')&&<p>{i18nText("Предварительные данные версии 1.6. Пассивные и городские способности пока не учтены.")}</p>}
+    {i18nText(card.hero&&<>
+      <h4>{i18nText("Персонаж")}</h4>
       {parts.slice(0,firstSkill).map(section)}
-      <h4>Способности</h4>
-      <small>Для каждого активного навыка можно задать свой диапазон. Стоимость общих материалов складывается.</small>
+      <h4>{i18nText("Способности")}</h4>
+      <small>{i18nText("Для каждого активного навыка можно задать свой диапазон. Стоимость общих материалов складывается.")}</small>
       <div className="actions">
-        <button className="soft" onClick={()=>edit({...ranges,...Object.fromEntries(parts.slice(firstSkill,skillEnd).map(part=>[part.name,[0,0]]))})}>Все на ур. 1</button>
-        <button className="soft" onClick={()=>edit({...ranges,...Object.fromEntries(parts.slice(firstSkill,skillEnd).map(part=>[part.name,[0,part.steps.length]]))})}>Все на максимум</button>
+        <button className="soft" onClick={()=>edit({...ranges,...Object.fromEntries(parts.slice(firstSkill,skillEnd).map(part=>[part.name,[0,0]]))})}>{i18nText("Все на ур. 1")}</button>
+        <button className="soft" onClick={()=>edit({...ranges,...Object.fromEntries(parts.slice(firstSkill,skillEnd).map(part=>[part.name,[0,part.steps.length]]))})}>{i18nText("Все на максимум")}</button>
       </div>
       {parts.slice(firstSkill,skillEnd).map(section)}
       {extra.filter(part=>part.steps.length>1||!part.name.startsWith('Узел ')).map(section)}
-      {d&&<details><summary>Узлы характеристик · {extra.length-1}</summary>{extra.filter(part=>part.name.startsWith('Узел ')).map(section)}</details>}
-      <h4>{direct}</h4>
-      <label className="cost-check"><input type="checkbox" checked={withWeapon} onChange={ev=>include(ev.target.checked)}/>Считать оружие вместе с героем</label>
-      {withWeapon&&<select aria-label="Оружие для прокачки" value={item} onChange={ev=>choose(ev.target.value)}>{gear.map(x=><option key={x.title} value={x.title}>{ru(x.title)} · {x.rank}</option>)}</select>}
-    </>}
+      {d&&<details><summary>{i18nText("Узлы характеристик · ")}{extra.length-1}</summary>{extra.filter(part=>part.name.startsWith('Узел ')).map(section)}</details>}
+      <h4>{i18nText(direct)}</h4>
+      <label className="cost-check"><input type="checkbox" checked={withWeapon} onChange={ev=>include(ev.target.checked)}/>{i18nText("Считать оружие вместе с героем")}</label>
+      {withWeapon&&<select aria-label={i18nText("Оружие для прокачки")} value={item} onChange={ev=>choose(ev.target.value)}>{gear.map(x=><option key={x.title} value={x.title}>{i18nText(ru(x.title))} · {i18nText(x.rank)}</option>)}</select>}
+    </>)}
     {includeArm&&section(weapon)}
     {includeArm&&extraExp&&section(weaponExp)}
     <div className="cost-total" aria-live="polite">
-      <h3>Всего нужно · {Object.keys(total).length} видов</h3>
-      {Object.keys(total).length?<List items={total}/>:<p>Цели достигнуты. Материалы не нужны.</p>}
+      <h3>{i18nText("Всего нужно · ")}{Object.keys(total).length} {i18nText(" видов")}</h3>
+      {Object.keys(total).length?<List items={total}/>:<p>{i18nText("Цели достигнуты. Материалы не нужны.")}</p>}
     </div>
-    {card.hero&&<button className="soft" onClick={()=>{edit({});include(true);choose(gear[0].title)}}>Сбросить расчёт</button>}
-    {(e||card.type)&&<small>Названия материалов NTE переведены для удобства. Под ними указан английский оригинал.</small>}
+    {i18nText(card.hero&&<button className="soft" onClick={()=>{edit({});include(true);choose(gear[0].title)}}>{i18nText("Сбросить расчёт")}</button>)}
+    {(e||card.type)&&<small>{i18nText("Названия материалов NTE переведены для удобства. Под ними указан английский оригинал.")}</small>}
   </div>
 }

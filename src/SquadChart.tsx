@@ -1,3 +1,4 @@
+import {t as i18nText} from './i18n'
 import {useState} from 'react'
 import {catalog,type Game,type Guide} from './catalog'
 import type {Editor} from './model'
@@ -50,29 +51,29 @@ export function SquadChart({game,guide,teams,hero,p,patch}:{game:Game;guide:Guid
   }
   return <div className="team-comparison">
     <div className="squad-heading">
-      <div><small>Твой отряд</small><h3>{guide.title}{keyOf(chosen)===keyOf(starter)?' + F2P':''}</h3></div>
-      <button className="soft" onClick={()=>{setChosen(starter);pick(false)}}>Взять F2P</button>
+      <div><small>{i18nText("Твой отряд")}</small><h3>{i18nText(guide.title)}{i18nText(keyOf(chosen)===keyOf(starter)?' + F2P':'')}</h3></div>
+      <button className="soft" onClick={()=>{setChosen(starter);pick(false)}}>{i18nText("Взять F2P")}</button>
     </div>
-    <p>Выбирай напарников, оружие и сеты каждого героя. По умолчанию стоят примеры из гайдов, ★ отмечены рекомендации. Выбор сохраняется для каждого героя.</p>
+    <p>{i18nText("Выбирай напарников, оружие и сеты каждого героя. По умолчанию стоят примеры из гайдов, ★ отмечены рекомендации. Выбор сохраняется для каждого героя.")}</p>
     <div className="party-four">{chosen.map((card,i)=><article className="party-member" key={card.hero}>
       <button className="party-hero" disabled={i===0} aria-pressed={picking&&i===slot} onClick={()=>{pick(!picking||slot!==i);setSlot(i);search('')}}>
-        {portrait(card)}<b>{card.title}</b><small>{card.detective?.style??card.esper?.role}</small><span>{i===0?'Основной герой':'Заменить'}</span>
+        {portrait(card)}<b>{i18nText(card.title)}</b><small>{i18nText(card.detective?.style??card.esper?.role)}</small><span>{i18nText(i===0?'Основной герой':'Заменить')}</span>
       </button>
       <TeamEquipment game={game} hero={card} value={p.loadouts?.[card.hero!]??guideEquipment(card)}
         change={value=>patch({loadouts:{...p.loadouts,[card.hero!]:value}})}/>
     </article>)}</div>
-    <small>Выбор предметов сохраняется автоматически. Для расчёта урона добавь итоговые характеристики в «Моих персонажах».</small>
+    <small>{i18nText("Выбор предметов сохраняется автоматически. Для расчёта урона добавь итоговые характеристики в «Моих персонажах».")}</small>
     {picking&&<div className="party-pick">
-      <div className="actions"><input placeholder="Найти персонажа" aria-label="Поиск замены" value={query} onChange={ev=>search(ev.target.value)}/><button className="soft" onClick={()=>pick(false)}>Закрыть</button></div>
+      <div className="actions"><input placeholder={i18nText("Найти персонажа")} aria-label={i18nText("Поиск замены")} value={query} onChange={ev=>search(ev.target.value)}/><button className="soft" onClick={()=>pick(false)}>{i18nText("Закрыть")}</button></div>
       <div className="party-choices">{heroes.filter(c=>c.hero!==target&&(c.title+' '+(c.esper??c.detective)!.en).toLowerCase().includes(query.toLowerCase().trim())).map(c=>
-        <button key={c.path} onClick={()=>replace(c)}>{portrait(c)}{c.title}<small>{chosen.includes(c)?'В отряде':role(c)}</small></button>
+        <button key={c.path} onClick={()=>replace(c)}>{portrait(c)}{i18nText(c.title)}<small>{i18nText(chosen.includes(c)?'В отряде':role(c))}</small></button>
       )}</div>
     </div>}
-    <small>F2P — выбранный герой и три доступных напарника. Условия получения зависят от наград аккаунта.</small>
-    {!!roster.size&&<details><summary>Команды из гайдов · {roster.size}</summary>
+    <small>{i18nText("F2P — выбранный герой и три доступных напарника. Условия получения зависят от наград аккаунта.")}</small>
+    {!!roster.size&&<details><summary>{i18nText("Команды из гайдов · ")}{roster.size}</summary>
       {[...roster.values()].map(cards=><div className="team-score" key={keyOf(cards)}>
-        <div className="party-base">{cards.map(c=><span key={c.path}>{portrait(c)}{c.title}</span>)}</div>
-        <button className="soft" disabled={keyOf(cards)===keyOf(chosen)} onClick={()=>{setChosen(cards);pick(false)}}>Выбрать состав</button>
+        <div className="party-base">{cards.map(c=><span key={c.path}>{portrait(c)}{i18nText(c.title)}</span>)}</div>
+        <button className="soft" disabled={keyOf(cards)===keyOf(chosen)} onClick={()=>{setChosen(cards);pick(false)}}>{i18nText("Выбрать состав")}</button>
       </div>)}
     </details>}
   </div>

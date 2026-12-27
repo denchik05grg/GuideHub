@@ -1,4 +1,5 @@
 // Original keys are used in backups, favorites and English OCR.
+import {registerNames,getLanguage} from './i18n'
 const labels:Record<string,string>={
   // Epiphany names checked against the Russian SilverPalace.life catalogue.
   'White Beast of the Deep':'Белая тень глубин',
@@ -630,12 +631,14 @@ const talents:Record<string,string>={
   "Collected Findings":"Собранные данные",
 }
 const originals=new Map(Object.entries(labels).map(([key,value])=>[value.toLowerCase().replaceAll('ё','е'),key]))
+registerNames({...labels,...talents})
 export function original(value:string):string{
   const match=value.match(/^(.*?)\s+(#\d+)$/)
   if(match)return original(match[1])+' '+match[2]
   return originals.get(value.trim().toLowerCase().replaceAll('ё','е'))??value
 }
 export function ru(value:string):string{
+  if(getLanguage()==='en')return value
   if(Object.hasOwn(talents,value))return talents[value]
   const match=value.match(/^(.*?)\s+(#\d+)$/)
   if(match)return ru(match[1])+' '+match[2]

@@ -1,3 +1,4 @@
+import {t as i18nText} from './i18n'
 // Индекс способности в профиле и границы главы в секундах.
 type Chapter=[index:number,start:number,end:number]
 const videos:Record<string,[string,Chapter[]]>={
@@ -15,7 +16,7 @@ export function SkillVideo({slug,index,title}:{slug:string;index:number;title:st
   if(!chapter)return null
   const [,start,end]=chapter
   return <div className="skill-video">
-    <iframe key={slug+index} title={title} loading="lazy"
+    <iframe key={slug+index} title={i18nText(title)} loading="lazy"
       src={'https://www.youtube-nocookie.com/embed/'+video[0]+'?start='+start+'&end='+end+'&playsinline=1'}
       referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
   </div>

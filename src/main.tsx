@@ -1,8 +1,11 @@
+import {t as i18nText} from './i18n'
 import {ru} from './ru'
 function routeHero(){
   return (['nte','silver'] as const).flatMap(game=>catalog[game].filter(g=>g.hero&&location.hash==='#/'+game+'/'+g.path).map(guide=>({game,guide})))[0]
 }
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import {getLanguage,setLanguage,subscribeLanguage,registerNames} from './i18n'
+import {LanguageSwitch} from './LanguageSwitch'
 import { createRoot } from 'react-dom/client'
 import { get, set } from 'idb-keyval'
 import { BookOpen, Bookmark, Search, ChevronRight, Palette, Minus, Users, Calculator, CircleUserRound, TrendingUp, ArrowUpRight, X, Check, ArrowLeft, Menu, Plus } from 'lucide-react'
@@ -29,7 +32,10 @@ function read(key:string) { try{return localStorage.getItem('gh.'+key)}catch{ret
 function save(key:string,value:string) { try{localStorage.setItem('gh.'+key,value)}catch{/* настройка сохранится до перезагрузки */} }
 
 const compact=window.matchMedia('(max-width: 900px)')
+registerNames(Object.fromEntries(Object.entries(names).map(([ru,en])=>[en,ru])))
 function App(){
+  const language=useSyncExternalStore(subscribeLanguage,getLanguage)
+  useEffect(()=>{document.documentElement.lang=language;document.title=language==='en'?'GuideHub · Guide library':'GuideHub · Гайдотека'},[language])
   const drawer=useRef<HTMLDialogElement>(null)
   const [mobile,setMobile]=useState(compact.matches)
   useEffect(()=>{
@@ -77,55 +83,56 @@ function App(){
   })}}:editor
   const sidebar=<div className="sidebar">
     <div className="side-top">
-      <button className="brand" aria-label="На главную" onClick={()=>navigate()}><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true"><path fill="currentColor" d="M17 1 33 9.5 17 18 1 9.5ZM1 14l16 8.5L33 14v5L17 28 1 19ZM1 23l16 9 16-9v5l-16 8L1 28Z"/></svg>Guide<span>Hub</span></button>
-      {mobile&&<button aria-label="Закрыть меню" onClick={()=>drawer.current?.close()}><X size={20}/></button>}
+      <button className="brand" aria-label={i18nText("На главную")} onClick={()=>navigate()}><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true"><path fill="currentColor" d="M17 1 33 9.5 17 18 1 9.5ZM1 14l16 8.5L33 14v5L17 28 1 19ZM1 23l16 9 16-9v5l-16 8L1 28Z"/></svg>Guide<span>Hub</span></button>
+      {i18nText(mobile&&<button aria-label={i18nText("Закрыть меню")} onClick={()=>drawer.current?.close()}><X size={20}/></button>)}
     </div>
-    {!home&&<>
-      <button className="back-home" onClick={()=>navigate()}><ArrowLeft size={16}/>Сменить игру</button>
-      <div className="side-label">{games[game].label} · {games[game].version}</div>
-      <nav aria-label="Разделы">{nav.map(([name,Icon])=><button key={name} aria-label={sectionInfo[name].title} aria-current={section===name?'page':undefined} onClick={()=>navigate(name)}><Icon size={19}/><span><b>{sectionInfo[name].title}</b><small>{sectionInfo[name].hint}</small></span></button>)}</nav>
-    </>}
+    {i18nText(!home&&<>
+      <button className="back-home" onClick={()=>navigate()}><ArrowLeft size={16}/>{i18nText("Сменить игру")}</button>
+      <div className="side-label">{i18nText(games[game].label)} · {i18nText(games[game].version)}</div>
+      <nav aria-label={i18nText("Разделы")}>{i18nText(nav.map(([name,Icon])=><button key={name} aria-label={i18nText(sectionInfo[name].title)} aria-current={section===name?'page':undefined} onClick={()=>navigate(name)}><Icon size={19}/><span><b>{i18nText(sectionInfo[name].title)}</b><small>{i18nText(sectionInfo[name].hint)}</small></span></button>))}</nav>
+    </>)}
     <div className="appearance">
-      <div className="side-label">Оформление</div>
-      <div className="modes" role="group" aria-label="Оформление">
-        {(['minimal','game'] as const).map(id=>{
+      <LanguageSwitch value={language} change={setLanguage}/>
+      <div className="side-label">{i18nText("Оформление")}</div>
+      <div className="modes" role="group" aria-label={i18nText("Оформление")}>
+        {i18nText((['minimal','game'] as const).map(id=>{
           const Icon=id==='minimal'?Minus:Palette
-          return <button key={id} aria-pressed={theme===id} onClick={()=>{save('theme',id);setTheme(id);drawer.current?.close()}}><Icon size={16}/>{id==='game'?'Стиль игры':'Минимализм'}</button>
-        })}
+          return <button key={id} aria-pressed={theme===id} onClick={()=>{save('theme',id);setTheme(id);drawer.current?.close()}}><Icon size={16}/>{i18nText(id==='game'?'Стиль игры':'Минимализм')}</button>
+        }))}
       </div>
     </div>
   </div>
   return <div className="app" data-theme={home?'home':theme==='minimal'?'minimal':game}>
-    {mobile?<dialog className="drawer" aria-label="Меню" ref={drawer}
-      onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>{sidebar}</dialog>
-      :<aside>{sidebar}</aside>}
+    {i18nText(mobile?<dialog className="drawer" aria-label={i18nText("Меню")} ref={drawer}
+      onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>{i18nText(sidebar)}</dialog>
+      :<aside>{i18nText(sidebar)}</aside>)}
     <main className="wrap">
-      {mobile&&<header className="mobile-toolbar"><div><b>{home?'GuideHub':games[game].label}</b><small>{home?'Гайды и сборки':sectionInfo[section].title}</small></div><button className="menu-toggle" aria-haspopup="dialog" onClick={()=>drawer.current?.showModal()}><Menu size={19}/>Разделы</button></header>}
-      {home?<section className="lobby" data-mode={theme}>
-        <span className="kicker">Твой помощник по сборкам</span>
-        <h1>С какой игры начнём?</h1>
-        <p className="lobby-lead">Выбери игру, открой героя и найди подходящее оружие, сеты и команду.</p>
-        <div className="covers">{(['nte','silver'] as const).map(id=>
+      {i18nText(mobile&&<header className="mobile-toolbar"><div><b>{i18nText(home?'GuideHub':games[game].label)}</b><small>{i18nText(home?'Гайды и сборки':sectionInfo[section].title)}</small></div><button className="menu-toggle" aria-haspopup="dialog" onClick={()=>drawer.current?.showModal()}><Menu size={19}/>{i18nText("Разделы")}</button></header>)}
+      {i18nText(home?<section className="lobby" data-mode={theme}>
+        <span className="kicker">{i18nText("Твой помощник по сборкам")}</span>
+        <h1>{i18nText("С какой игры начнём?")}</h1>
+        <p className="lobby-lead">{i18nText("Выбери игру, открой героя и найди подходящее оружие, сеты и команду.")}</p>
+        <div className="covers">{i18nText((['nte','silver'] as const).map(id=>
           <button key={id} className={'cover '+id} onClick={()=>{setGame(id);setHome(false);setFocus('');go('Гайдотека');window.scrollTo(0,0)}}>
-            {theme==='game'&&<img alt="" src={import.meta.env.BASE_URL+'art/cover-'+id+'.jpg'}/>}
-            <span className="version">Версия {games[id].version}</span>
-            <span className="cover-copy"><b>{games[id].title}</b>
-              <span>{catalog[id].filter(g=>g.hero).length} персонажей · {catalog[id].filter(g=>g.category==='Снаряжение').length} предметов</span>
-              <span className="cover-cta">Открыть героев и гайды <ChevronRight size={17}/></span>
+            {i18nText(theme==='game'&&<img alt="" src={import.meta.env.BASE_URL+'art/cover-'+id+'.jpg'}/>)}
+            <span className="version">{i18nText("Версия ")}{i18nText(games[id].version)}</span>
+            <span className="cover-copy"><b>{i18nText(games[id].title)}</b>
+              <span>{i18nText(catalog[id].filter(g=>g.hero).length)} {i18nText(" персонажей · ")}{i18nText(catalog[id].filter(g=>g.category==='Снаряжение').length)} {i18nText(" предметов")}</span>
+              <span className="cover-cta">{i18nText("Открыть героев и гайды ")}<ChevronRight size={17}/></span>
             </span><ArrowUpRight className="enter"/>
           </button>
-        )}</div>
-        <ol className="start-steps" aria-label="Как начать"><li><span>1</span><div><b>Выбери игру</b><small>Нажми на её карточку</small></div></li><li><span>2</span><div><b>Открой героя</b><small>Сборки и советы уже внутри</small></div></li><li><span>3</span><div><b>Подбери сборку</b><small>Сравни предметы и сохрани выбор</small></div></li></ol>
+        ))}</div>
+        <ol className="start-steps" aria-label={i18nText("Как начать")}><li><span>1</span><div><b>{i18nText("Выбери игру")}</b><small>{i18nText("Нажми на её карточку")}</small></div></li><li><span>2</span><div><b>{i18nText("Открой героя")}</b><small>{i18nText("Сборки и советы уже внутри")}</small></div></li><li><span>3</span><div><b>{i18nText("Подбери сборку")}</b><small>{i18nText("Сравни предметы и сохрани выбор")}</small></div></li></ol>
       </section>:<>
-      {error&&<div role="alert">{error} <button onClick={()=>setError('')} aria-label="Скрыть"><X size={16}/></button></div>}
-      {editor&&active?<div key={game}>
-        {section==='Гайдотека'&&<Library {...editor} theme={theme} toHero={(name,next)=>{setFocus(name);navigate(next)}}/>}
-        {section==='Аккаунт'&&<Account {...editor} focus={focus}/>}
-        {section==='Расчёты'&&<Lab {...active} account={()=>go('Аккаунт')} guides={()=>go('Гайдотека')}/>}
-        {section==='Команды'&&<Teams {...active} focus={focus} setFocus={setFocus} account={()=>go('Аккаунт')} calculate={()=>go('Расчёты')}/>}
-        {section==='Развитие'&&<Development {...editor}/>}
-      </div>:!error&&<p>Открываю профиль…</p>}
-      </>}
+      {i18nText(error&&<div role="alert">{i18nText(error)} <button onClick={()=>setError('')} aria-label={i18nText("Скрыть")}><X size={16}/></button></div>)}
+      {i18nText(editor&&active?<div key={game}>
+        {i18nText(section==='Гайдотека'&&<Library {...editor} theme={theme} toHero={(name,next)=>{setFocus(name);navigate(next)}}/>)}
+        {i18nText(section==='Аккаунт'&&<Account {...editor} focus={focus}/>)}
+        {i18nText(section==='Расчёты'&&<Lab {...active} account={()=>go('Аккаунт')} guides={()=>go('Гайдотека')}/>)}
+        {i18nText(section==='Команды'&&<Teams {...active} focus={focus} setFocus={setFocus} account={()=>go('Аккаунт')} calculate={()=>go('Расчёты')}/>)}
+        {i18nText(section==='Развитие'&&<Development {...editor}/>)}
+      </div>:!error&&<p>{i18nText("Открываю профиль…")}</p>)}
+      </>)}
     </main>
   </div>
 }
@@ -167,78 +174,78 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
     .join(' ').toLowerCase().replaceAll('ё','е').includes(needle))
   const favorites=catalog[game].filter(g=>p.favorites.includes(g.path)).length
   return <>
-    {page?<article className="card hero-page">
-      <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>Все персонажи</button>
+    {i18nText(page?<article className="card hero-page">
+      <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>{i18nText("Все персонажи")}</button>
       <div className="row profile-head hero-banner">
         <img className="portrait" src={import.meta.env.BASE_URL+'art/'+page.art+'.webp'} alt=""/>
-        <div><span className="kicker">{info.title} · {info.version}</span><h1>{ru(page.title)}</h1></div>
+        <div><span className="kicker">{i18nText(info.title)} · {i18nText(info.version)}</span><h1>{i18nText(ru(page.title))}</h1></div>
       </div>
       <div className="actions">
-        {p.heroes.some(h=>h.name===page.hero)?<>
-          <span className="saved-chip"><Check size={15}/>В моих персонажах</span>
-          <button className="soft" onClick={()=>toHero(page.hero!,'Аккаунт')}>Мои характеристики</button>
-          <button className="soft" onClick={()=>toHero(page.hero!,'Команды')}>Команда из моих героев</button></>:
-          <><button className="primary" onClick={()=>patch({heroes:[...p.heroes,{name:page.hero!,level:1,copies:0,role:roster[game][page.hero!]}]})}><Plus size={16}/>У меня есть этот герой</button><small>Добавить в свой список. Вход не нужен.</small></>}
+        {i18nText(p.heroes.some(h=>h.name===page.hero)?<>
+          <span className="saved-chip"><Check size={15}/>{i18nText("В моих персонажах")}</span>
+          <button className="soft" onClick={()=>toHero(page.hero!,'Аккаунт')}>{i18nText("Мои характеристики")}</button>
+          <button className="soft" onClick={()=>toHero(page.hero!,'Команды')}>{i18nText("Команда из моих героев")}</button></>:
+          <><button className="primary" onClick={()=>patch({heroes:[...p.heroes,{name:page.hero!,level:1,copies:0,role:roster[game][page.hero!]}]})}><Plus size={16}/>{i18nText("У меня есть этот герой")}</button><small>{i18nText("Добавить в свой список. Вход не нужен.")}</small></>)}
       </div>
       <Details key={game+page.path} game={game} guide={page} p={p} patch={patch} view={view} account={()=>toHero(page.hero!,'Аккаунт')}/>
-      {page.esper&&<a href={'https://www.ntebuild.com/'+page.path} target="_blank" rel="noreferrer">Профиль на NTE Build</a>}
-      <small className="credit">{game==='nte'?'Prydwen · NTE Build':<a href="https://tooltip.gg/ru/silver-palace/motives/" target="_blank" rel="noreferrer">Мотивы · Tooltip.gg</a>} · {info.version}</small>
+      {i18nText(page.esper&&<a href={'https://www.ntebuild.com/'+page.path} target="_blank" rel="noreferrer">{i18nText("Профиль на NTE Build")}</a>)}
+      <small className="credit">{i18nText(game==='nte'?'Prydwen · NTE Build':<a href="https://tooltip.gg/ru/silver-palace/motives/" target="_blank" rel="noreferrer">{i18nText("Мотивы · Tooltip.gg")}</a>)} · {i18nText(info.version)}</small>
     </article>:<>
     <div className="hero">
-      {theme==='game'&&<img className="version-art" alt="" src={import.meta.env.BASE_URL+'art/'+game+'-'+info.version+'.jpg'}/>}
-      <div className="intro"><div className="kicker"><i/> Гайдотека · {info.version}</div>
-        <h1>{info.title}</h1>
-        <p>Выбери героя — его сборки, оружие и команды уже внутри.</p>
-        <label className="search"><Search size={20}/><input type="search" aria-label="Поиск по гайдам" value={query} placeholder="Имя героя или название предмета" onChange={e=>search(e.target.value)}/></label>
+      {i18nText(theme==='game'&&<img className="version-art" alt="" src={import.meta.env.BASE_URL+'art/'+game+'-'+info.version+'.jpg'}/>)}
+      <div className="intro"><div className="kicker"><i/> {i18nText(" Гайдотека · ")}{i18nText(info.version)}</div>
+        <h1>{i18nText(info.title)}</h1>
+        <p>{i18nText("Выбери героя — его сборки, оружие и команды уже внутри.")}</p>
+        <label className="search"><Search size={20}/><input type="search" aria-label={i18nText("Поиск по гайдам")} value={query} placeholder={i18nText("Имя героя или название предмета")} onChange={e=>search(e.target.value)}/></label>
       </div>
     </div>
     <section className="getting-started">
-      <div><span className="kicker">{p.heroes.length?'Твой аккаунт':'С чего начать'}</span><h2>{p.heroes.length?'Продолжим сборку?':'Найди своего героя'}</h2><p>{p.heroes.length?'В твоём списке '+p.heroes.length+' героев. Настрой их экипировку или подбери команду.':'Открой карточку ниже, чтобы посмотреть сборки. Для подбора под свой аккаунт добавь героев, которые у тебя есть.'}</p></div>
-      <div className="actions"><button className="primary" onClick={()=>{if(p.heroes.length)toHero('','Аккаунт');else{filter('Персонажи');only(false);search('');reset();requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}))}}}>{p.heroes.length?'Мои персонажи':'Выбрать героя'}<ChevronRight size={17}/></button><button className="soft" onClick={()=>toHero('',p.heroes.length?'Команды':'Аккаунт')}>{p.heroes.length?'Подобрать команду':'Добавить моих героев'}</button></div>
+      <div><span className="kicker">{i18nText(p.heroes.length?'Твой аккаунт':'С чего начать')}</span><h2>{i18nText(p.heroes.length?'Продолжим сборку?':'Найди своего героя')}</h2><p>{i18nText(p.heroes.length?'В твоём списке '+p.heroes.length+' героев. Настрой их экипировку или подбери команду.':'Открой карточку ниже, чтобы посмотреть сборки. Для подбора под свой аккаунт добавь героев, которые у тебя есть.')}</p></div>
+      <div className="actions"><button className="primary" onClick={()=>{if(p.heroes.length)toHero('','Аккаунт');else{filter('Персонажи');only(false);search('');reset();requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}))}}}>{i18nText(p.heroes.length?'Мои персонажи':'Выбрать героя')}<ChevronRight size={17}/></button><button className="soft" onClick={()=>toHero('',p.heroes.length?'Команды':'Аккаунт')}>{i18nText(p.heroes.length?'Подобрать команду':'Добавить моих героев')}</button></div>
     </section>
     <div className="filters">
-      <div className="scroll">{['Персонажи','Готовые команды','Снаряжение','Все'].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{filter(c);search('');reset()}}>{c}</button>)}</div>
-      <button className="fav" aria-pressed={fav} onClick={()=>{only(!fav);filter('Все');reset()}} aria-label="Избранное"><Bookmark size={17} fill={fav?'currentColor':'none'}/><span>Избранное</span> {favorites}</button>
+      <div className="scroll">{i18nText(['Персонажи','Готовые команды','Снаряжение','Все'].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{filter(c);search('');reset()}}>{i18nText(c)}</button>))}</div>
+      <button className="fav" aria-pressed={fav} onClick={()=>{only(!fav);filter('Все');reset()}} aria-label={i18nText("Избранное")}><Bookmark size={17} fill={fav?'currentColor':'none'}/><span>{i18nText("Избранное")}</span> {i18nText(favorites)}</button>
     </div>
-    <details className="library-refinements"><summary>Уточнить поиск</summary><LibraryFilters game={game} category={category} f={facets} change={change} count={shown.length}/></details>
-    <div className="catalog-heading"><h2>{fav?'Избранное':category}</h2><small>Найдено: {shown.length}</small></div>
-    <div className="grid" ref={resultsRef}>{shown.slice(0,limit).map(g=>{
+    <details className="library-refinements"><summary>{i18nText("Уточнить поиск")}</summary><LibraryFilters game={game} category={category} f={facets} change={change} count={shown.length}/></details>
+    <div className="catalog-heading"><h2>{i18nText(fav?'Избранное':category)}</h2><small>{i18nText("Найдено: ")}{i18nText(shown.length)}</small></div>
+    <div className="grid" ref={resultsRef}>{i18nText(shown.slice(0,limit).map(g=>{
       const saved=p.favorites.includes(g.path)
       return <article className="card guide" key={g.path}>
         <button className="guide-open" onClick={()=>view(g)}>
           <div className="row">
-            {g.shape?<Shape shape={g.shape}/>:g.art?<img className="portrait" alt="" src={import.meta.env.BASE_URL+'art/'+g.art+'.webp'}/>:<span className="badge"><g.icon size={22}/></span>}
-            <span className="topic">{ru(g.esper?g.esper.rank+' · '+g.esper.element:g.detective?g.detective.rank+' · '+g.detective.element:g.kind||g.category)}</span>
+            {i18nText(g.shape?<Shape shape={g.shape}/>:g.art?<img className="portrait" alt="" src={import.meta.env.BASE_URL+'art/'+g.art+'.webp'}/>:<span className="badge"><g.icon size={22}/></span>)}
+            <span className="topic">{i18nText(ru(g.esper?g.esper.rank+' · '+g.esper.element:g.detective?g.detective.rank+' · '+g.detective.element:g.kind||g.category))}</span>
           </div>
-          <h2>{ru(g.title)}</h2><p>{ru(g.text)}</p>
-          {g.members&&<div className="squad">{g.members.map(([name])=><img key={name} alt="" src={import.meta.env.BASE_URL+'art/'+catalog[game].find(h=>h.hero===name)?.art+'.webp'}/>)}</div>}
-          <div className="bottom">{g.hero?'Открыть гайд и сборки':g.members?'Посмотреть состав':'Посмотреть эффекты'}<ChevronRight size={18}/></div>
+          <h2>{i18nText(ru(g.title))}</h2><p>{i18nText(ru(g.text))}</p>
+          {i18nText(g.members&&<div className="squad">{i18nText(g.members.map(([name])=><img key={name} alt="" src={import.meta.env.BASE_URL+'art/'+catalog[game].find(h=>h.hero===name)?.art+'.webp'}/>))}</div>)}
+          <div className="bottom">{i18nText(g.hero?'Открыть гайд и сборки':g.members?'Посмотреть состав':'Посмотреть эффекты')}<ChevronRight size={18}/></div>
         </button>
-        <button className="mark" aria-label={'В избранное · '+ru(g.title)} aria-pressed={saved} onClick={()=>patch({favorites:saved?p.favorites.filter(x=>x!==g.path):[...p.favorites,g.path]})}><Bookmark size={19} fill={saved?'currentColor':'none'}/></button>
+        <button className="mark" aria-label={i18nText('В избранное · '+ru(g.title))} aria-pressed={saved} onClick={()=>patch({favorites:saved?p.favorites.filter(x=>x!==g.path):[...p.favorites,g.path]})}><Bookmark size={19} fill={saved?'currentColor':'none'}/></button>
       </article>
-    })}</div>
-    {shown.length>limit&&<button className="soft more" onClick={()=>more(limit+24)}>Показать ещё · {shown.length-limit}</button>}
-    {!shown.length&&<div className="card"><h2>{fav?'Нет подходящих избранных гайдов':'Ничего не найдено'}</h2><button className="primary" onClick={()=>{only(false);filter('Все');search('');reset()}}>Показать все</button></div>}
-    </>}
-    <dialog aria-label={selected&&ru(selected.title)} ref={modal} onClose={()=>push([])} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
-      {selected&&<div className="card">
-        <button className="mark" aria-label="Закрыть" onClick={()=>modal.current?.close()}><X/></button>
-        {history.length>1&&<button className="previous" onClick={()=>{push(history.slice(0,-1));modal.current?.scrollTo(0,0)}}><ArrowLeft size={17}/>Назад</button>}
+    }))}</div>
+    {i18nText(shown.length>limit&&<button className="soft more" onClick={()=>more(limit+24)}>{i18nText("Показать ещё · ")}{i18nText(shown.length-limit)}</button>)}
+    {i18nText(!shown.length&&<div className="card"><h2>{i18nText(fav?'Нет подходящих избранных гайдов':'Ничего не найдено')}</h2><button className="primary" onClick={()=>{only(false);filter('Все');search('');reset()}}>{i18nText("Показать все")}</button></div>)}
+    </>)}
+    <dialog aria-label={i18nText(selected&&ru(selected.title))} ref={modal} onClose={()=>push([])} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
+      {i18nText(selected&&<div className="card">
+        <button className="mark" aria-label={i18nText("Закрыть")} onClick={()=>modal.current?.close()}><X/></button>
+        {i18nText(history.length>1&&<button className="previous" onClick={()=>{push(history.slice(0,-1));modal.current?.scrollTo(0,0)}}><ArrowLeft size={17}/>{i18nText("Назад")}</button>)}
         <div className="row profile-head">
-          {selected.shape&&<Shape shape={selected.shape}/>}{selected.art&&<img className="portrait" src={import.meta.env.BASE_URL+'art/'+selected.art+'.webp'} alt=""/>}
-          <div><span className="kicker">{selected.kind||selected.category}</span><h2>{ru(selected.title)}</h2></div>
+          {i18nText(selected.shape&&<Shape shape={selected.shape}/>)}{i18nText(selected.art&&<img className="portrait" src={import.meta.env.BASE_URL+'art/'+selected.art+'.webp'} alt=""/>)}
+          <div><span className="kicker">{i18nText(selected.kind||selected.category)}</span><h2>{i18nText(ru(selected.title))}</h2></div>
         </div>
-        {!selected.hero&&<p>{ru(selected.text)}</p>}
+        {i18nText(!selected.hero&&<p>{i18nText(ru(selected.text))}</p>)}
         <Details game={game} guide={selected} p={p} patch={patch} view={view} account={()=>toHero(selected.hero??'','Аккаунт')}/>
-        {selected.hero&&<div className="actions">
-          {p.heroes.some(h=>h.name===selected.hero)?<>
-            <button className="primary" onClick={()=>toHero(selected.hero!,'Команды')}>Подобрать команду</button>
-            <button className="soft" onClick={()=>toHero(selected.hero!,'Аккаунт')}>Экипировка</button></>:
-            <button className="primary" onClick={()=>{const name=selected.hero!;patch({heroes:[...p.heroes,{name,level:1,copies:0,role:roster[game][name]}]})}}><Check size={17}/>Добавить в аккаунт</button>}
-        </div>}
+        {i18nText(selected.hero&&<div className="actions">
+          {i18nText(p.heroes.some(h=>h.name===selected.hero)?<>
+            <button className="primary" onClick={()=>toHero(selected.hero!,'Команды')}>{i18nText("Подобрать команду")}</button>
+            <button className="soft" onClick={()=>toHero(selected.hero!,'Аккаунт')}>{i18nText("Экипировка")}</button></>:
+            <button className="primary" onClick={()=>{const name=selected.hero!;patch({heroes:[...p.heroes,{name,level:1,copies:0,role:roster[game][name]}]})}}><Check size={17}/>{i18nText("Добавить в аккаунт")}</button>)}
+        </div>)}
 
-      <small className="credit">{game==='nte'?'Perfect World Games · Prydwen · NTE Build · GachaFans · Pity.gg':'Elementa · Silver Studio · SilverPalace.life'} · 24.12.2026</small>
-      </div>}
+      <small className="credit">{i18nText(game==='nte'?'Perfect World Games · Prydwen · NTE Build · GachaFans · Pity.gg':'Elementa · Silver Studio · SilverPalace.life')} · 24.12.2026</small>
+      </div>)}
     </dialog>
   </>
 }
