@@ -1,0 +1,645 @@
+{
+  "version": "1.0",
+  "checked": "2026-12-26",
+  "source": "https://silverpalace.life/characters/cinderella/skills/",
+  "levels": {
+    "Quenched BA1 DMG": [
+      [
+        {
+          "ratio": 10.91,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 11.78,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 12.73,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 13.74,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 14.84,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 16.03,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 17.31,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 18.7,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 20.19,
+          "hits": 4
+        }
+      ],
+      [
+        {
+          "ratio": 21.81,
+          "hits": 4
+        }
+      ]
+    ],
+    "Quenched BA2 DMG": [
+      [
+        {
+          "ratio": 8.18,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 8.84,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 9.54,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 10.31,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 11.13,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 12.02,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 12.98,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 14.02,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 15.14,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 16.36,
+          "hits": 7
+        }
+      ]
+    ],
+    "Quenched BA3 DMG": [
+      [
+        {
+          "ratio": 15.27,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 16.5,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 17.82,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 19.24,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 20.78,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 22.44,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 24.24,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 26.18,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 28.27,
+          "hits": 5
+        }
+      ],
+      [
+        {
+          "ratio": 30.53,
+          "hits": 5
+        }
+      ]
+    ],
+    "Quenched BA4 DMG": [
+      [
+        {
+          "ratio": 21.86,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 23.61,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 25.49,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 27.53,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 29.74,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 32.11,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 34.68,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 37.46,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 40.45,
+          "hits": 7
+        }
+      ],
+      [
+        {
+          "ratio": 43.69,
+          "hits": 7
+        }
+      ]
+    ],
+    "Enhanced Charged Attack DMG": [
+      [
+        {
+          "ratio": 104.17,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 112.51,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 121.51,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 131.23,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 141.73,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 153.06,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 165.31,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 178.53,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 192.82,
+          "hits": 2
+        }
+      ],
+      [
+        {
+          "ratio": 208.24,
+          "hits": 2
+        }
+      ]
+    ],
+    "Quenched Skill DMG": [
+      [
+        {
+          "ratio": 28.24,
+          "hits": 4
+        },
+        {
+          "ratio": 11.87,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 30.5,
+          "hits": 4
+        },
+        {
+          "ratio": 12.82,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 32.94,
+          "hits": 4
+        },
+        {
+          "ratio": 13.84,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 35.57,
+          "hits": 4
+        },
+        {
+          "ratio": 14.95,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 38.42,
+          "hits": 4
+        },
+        {
+          "ratio": 16.14,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 41.49,
+          "hits": 4
+        },
+        {
+          "ratio": 17.43,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 44.81,
+          "hits": 4
+        },
+        {
+          "ratio": 18.83,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 48.4,
+          "hits": 4
+        },
+        {
+          "ratio": 20.34,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 52.27,
+          "hits": 4
+        },
+        {
+          "ratio": 21.96,
+          "hits": 9
+        }
+      ],
+      [
+        {
+          "ratio": 56.45,
+          "hits": 4
+        },
+        {
+          "ratio": 23.72,
+          "hits": 9
+        }
+      ]
+    ],
+    "Quenched DMG": [
+      [
+        {
+          "ratio": 6.76,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 7.3,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 7.88,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 8.51,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 9.2,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 9.93,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 10.73,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 11.58,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 12.51,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 13.51,
+          "hits": 1
+        }
+      ]
+    ],
+    "Burn DMG/s": [
+      [
+        {
+          "ratio": 6.76,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 7.3,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 7.88,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 8.51,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 9.2,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 9.93,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 10.73,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 11.58,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 12.51,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 13.51,
+          "hits": 1
+        }
+      ]
+    ],
+    "All to Ashes DMG": [
+      [
+        {
+          "ratio": 2.23,
+          "hits": 9
+        },
+        {
+          "ratio": 91.45,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 2.41,
+          "hits": 9
+        },
+        {
+          "ratio": 98.76,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 2.6,
+          "hits": 9
+        },
+        {
+          "ratio": 106.67,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 2.81,
+          "hits": 9
+        },
+        {
+          "ratio": 115.2,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 3.03,
+          "hits": 9
+        },
+        {
+          "ratio": 124.42,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 3.28,
+          "hits": 9
+        },
+        {
+          "ratio": 134.37,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 3.54,
+          "hits": 9
+        },
+        {
+          "ratio": 145.12,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 3.82,
+          "hits": 9
+        },
+        {
+          "ratio": 156.72,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 4.13,
+          "hits": 9
+        },
+        {
+          "ratio": 169.26,
+          "hits": 1
+        }
+      ],
+      [
+        {
+          "ratio": 4.46,
+          "hits": 9
+        },
+        {
+          "ratio": 182.81,
+          "hits": 1
+        }
+      ]
+    ]
+  }
+}

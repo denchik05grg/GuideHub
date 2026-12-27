@@ -1,0 +1,1210 @@
+{
+  "firtho": [
+    {
+      "name": "1st-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 14.09,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 15.22,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 16.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 17.75,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 19.17,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 20.7,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 22.36,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 24.15,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 26.08,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 28.17,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "2nd-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 8.45,
+            "hits": 1
+          },
+          {
+            "ratio": 12.68,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 9.13,
+            "hits": 1
+          },
+          {
+            "ratio": 13.7,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 9.86,
+            "hits": 1
+          },
+          {
+            "ratio": 14.79,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 10.65,
+            "hits": 1
+          },
+          {
+            "ratio": 15.97,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 11.5,
+            "hits": 1
+          },
+          {
+            "ratio": 17.25,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 12.42,
+            "hits": 1
+          },
+          {
+            "ratio": 18.63,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 13.42,
+            "hits": 1
+          },
+          {
+            "ratio": 20.12,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 14.49,
+            "hits": 1
+          },
+          {
+            "ratio": 21.73,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 15.65,
+            "hits": 1
+          },
+          {
+            "ratio": 23.47,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 16.9,
+            "hits": 1
+          },
+          {
+            "ratio": 25.35,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "3rd-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 13.15,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 14.2,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 15.34,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 16.57,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 17.89,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 19.32,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 20.87,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 22.54,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 24.34,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 26.29,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "4th-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 18.79,
+            "hits": 1
+          },
+          {
+            "ratio": 28.18,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 20.29,
+            "hits": 1
+          },
+          {
+            "ratio": 30.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 21.91,
+            "hits": 1
+          },
+          {
+            "ratio": 32.87,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 23.67,
+            "hits": 1
+          },
+          {
+            "ratio": 35.5,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 25.56,
+            "hits": 1
+          },
+          {
+            "ratio": 38.34,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 27.6,
+            "hits": 1
+          },
+          {
+            "ratio": 41.4,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 29.81,
+            "hits": 1
+          },
+          {
+            "ratio": 44.72,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 32.2,
+            "hits": 1
+          },
+          {
+            "ratio": 48.29,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 34.77,
+            "hits": 1
+          },
+          {
+            "ratio": 52.16,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 37.55,
+            "hits": 1
+          },
+          {
+            "ratio": 56.33,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "5th-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 28.18,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 30.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 32.87,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 35.5,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 38.34,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 41.4,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 44.72,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 48.29,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 52.16,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 56.33,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "6th-strike DMG",
+      "levels": [
+        [
+          {
+            "ratio": 28.18,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 30.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 32.87,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 35.5,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 38.34,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 41.4,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 44.72,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 48.29,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 52.16,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 56.33,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Hold Skill",
+      "levels": [
+        [
+          {
+            "ratio": 112.44,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 121.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 131.15,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 141.64,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 152.97,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 165.21,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 178.43,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 192.7,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 208.11,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 224.76,
+            "hits": 1
+          }
+        ]
+      ]
+    }
+  ],
+  "argos": [
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 10.1,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 10.91,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 11.78,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 12.72,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 13.74,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 14.84,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 16.03,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 17.31,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 18.69,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 20.19,
+            "hits": 10
+          }
+        ]
+      ]
+    }
+  ],
+  "cynthia-ii": [
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 29.5,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 31.86,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 34.41,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 37.16,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 40.13,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 43.34,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 46.81,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 50.56,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 54.6,
+            "hits": 2
+          }
+        ],
+        [
+          {
+            "ratio": 58.97,
+            "hits": 2
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Skill: Boosted Leaping Strike",
+      "levels": [
+        [
+          {
+            "ratio": 95.22,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 102.84,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 111.06,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 119.95,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 129.55,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 139.91,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 151.1,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 163.19,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 176.24,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 190.34,
+            "hits": 1
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 18.28,
+            "hits": 1
+          },
+          {
+            "ratio": 5.49,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 19.75,
+            "hits": 1
+          },
+          {
+            "ratio": 5.92,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 21.33,
+            "hits": 1
+          },
+          {
+            "ratio": 6.4,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 23.03,
+            "hits": 1
+          },
+          {
+            "ratio": 6.91,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 24.88,
+            "hits": 1
+          },
+          {
+            "ratio": 7.46,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 26.86,
+            "hits": 1
+          },
+          {
+            "ratio": 8.06,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 29.01,
+            "hits": 1
+          },
+          {
+            "ratio": 8.7,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 31.34,
+            "hits": 1
+          },
+          {
+            "ratio": 9.4,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 33.84,
+            "hits": 1
+          },
+          {
+            "ratio": 10.15,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 36.55,
+            "hits": 1
+          },
+          {
+            "ratio": 10.96,
+            "hits": 5
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Charged Attack DMG",
+      "levels": [
+        [
+          {
+            "ratio": 10.5,
+            "hits": 1
+          },
+          {
+            "ratio": 3.15,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 11.34,
+            "hits": 1
+          },
+          {
+            "ratio": 3.4,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 12.25,
+            "hits": 1
+          },
+          {
+            "ratio": 3.67,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 13.23,
+            "hits": 1
+          },
+          {
+            "ratio": 3.97,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 14.29,
+            "hits": 1
+          },
+          {
+            "ratio": 4.29,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 15.43,
+            "hits": 1
+          },
+          {
+            "ratio": 4.63,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 16.66,
+            "hits": 1
+          },
+          {
+            "ratio": 5.0,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 17.99,
+            "hits": 1
+          },
+          {
+            "ratio": 5.4,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 19.43,
+            "hits": 1
+          },
+          {
+            "ratio": 5.83,
+            "hits": 5
+          }
+        ],
+        [
+          {
+            "ratio": 20.99,
+            "hits": 1
+          },
+          {
+            "ratio": 6.3,
+            "hits": 5
+          }
+        ]
+      ]
+    }
+  ],
+  "red-rose": [
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 10.83,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 11.7,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 12.64,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 13.65,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 14.74,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 15.92,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 17.19,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 18.57,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 20.05,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 21.66,
+            "hits": 7
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 13.24,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 14.3,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 15.44,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 16.68,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 18.01,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 19.45,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 21.01,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 22.69,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 24.5,
+            "hits": 7
+          }
+        ],
+        [
+          {
+            "ratio": 26.46,
+            "hits": 7
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Crimson Bloom DMG",
+      "levels": [
+        [
+          {
+            "ratio": 18.07,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 19.51,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 21.07,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 22.76,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 24.58,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 26.55,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 28.67,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 30.96,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 33.44,
+            "hits": 10
+          }
+        ],
+        [
+          {
+            "ratio": 36.12,
+            "hits": 10
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Skill DMG",
+      "levels": [
+        [
+          {
+            "ratio": 132.0,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 142.56,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 153.96,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 166.28,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 179.59,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 193.95,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 209.47,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 226.22,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 244.32,
+            "hits": 1
+          }
+        ],
+        [
+          {
+            "ratio": 263.87,
+            "hits": 1
+          }
+        ]
+      ]
+    }
+  ]
+}
