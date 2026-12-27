@@ -5,6 +5,8 @@ import {empty,backup} from '../src/model'
 import {readFileSync} from 'node:fs'
 import {buildNteMap,mapCoordinates,nteMapRevision} from '../src/nteMap'
 import {markerSymbol} from '../src/MapIcons'
+import {chestGuides,hasChestGuide} from '../src/MapPointGuide'
+import {createHash} from 'node:crypto'
 
 const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aun0AAAAASUVORK5CYII='
 const fixture=():WorldMap=>({id:'map-one',name:'My map',width:1000,height:700,image,markers:[
@@ -96,4 +98,23 @@ test('Marker icons distinguish object types and support existing saved maps',()=
   delete map.markers[0].symbol;map.markers[0].title='Personal name'
   const updated=buildNteMap(source,calibration,map).map.markers[0]
   assert.equal(updated.title,'Personal name');assert.equal(updated.symbol,'gift')
+})
+
+test('Chest photos have distinct licensed files and unambiguous coordinate matches',()=>{
+  const evidence=JSON.parse(readFileSync(new URL('../public/maps/nte/guide-photos/sources.json',import.meta.url),'utf8'))
+  const chests=buildNteMap(source,calibration).map.markers.filter(p=>p.kind==='chest'),hashes=new Set<string>()
+  assert.equal(evidence.license,'AGPL-3.0');assert.ok(evidence.licenseText.includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
+  assert.equal(evidence.entries.length,4);assert.equal(Object.keys(chestGuides).length,4)
+  assert.equal(hasChestGuide('__proto__'),false)
+  for(const entry of evidence.entries){
+    assert.ok(hasChestGuide(entry.markerId));assert.equal(chestGuides[entry.markerId].photo,entry.photo)
+    assert.ok(entry.original.types.includes('gift21')&&entry.original.types.includes('bp'))
+    const neighbours=chests.map(p=>({id:p.id,distance:Math.hypot(p.x-entry.original.lng,p.y-(1-entry.original.lat))*11264})).sort((a,b)=>a.distance-b.distance)
+    assert.equal(neighbours[0].id,entry.markerId);assert.ok(neighbours[0].distance<50)
+    assert.ok(neighbours[1].distance>neighbours[0].distance*3)
+    assert.match(entry.photo,/^gift21_\d+\.webp$/)
+    const bytes=readFileSync(new URL('../public/maps/nte/guide-photos/'+entry.photo,import.meta.url))
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');hashes.add(createHash('sha256').update(bytes).digest('hex'))
+  }
+  assert.equal(hashes.size,4)
 })

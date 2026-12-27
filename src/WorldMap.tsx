@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2} from 'lucide-react'
+import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera} from 'lucide-react'
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,type MapMarker} from './mapData'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
+import {MapPointGuide,hasChestGuide} from './MapPointGuide'
 
 registerNames({
   'World map':'Карта мира','Your map, markers and exploration progress':'Своя карта, точки и прогресс исследования',
@@ -61,6 +62,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [adding,setAdding]=useState(false),[selected,select]=useState(''),[query,search]=useState(''),[hideFound,hide]=useState(false)
   const [kinds,setKinds]=useState<string[]>([...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const [canvasSize,resizeCanvas]=useState({width:0,height:0})
+  const [withPhoto,filterPhoto]=useState(false)
   const marker=map?.markers.find(p=>p.id===selected)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(frame.current!==undefined)cancelAnimationFrame(frame.current)}},[])
   function paintView(){
@@ -199,7 +201,8 @@ export function WorldMap({game,p,patch}:Editor){
     const marker:MapMarker={id:crypto.randomUUID(),kind:'chest',...position,title:'',note:'',found:false}
     patch({worldMap:{...map,markers:[...map.markers,marker]}});select(marker.id);setAdding(false)
   }
-  const visible=map?.markers.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))??[]
+  const photoGuides=game==='nte'&&!!map?.base
+  const visible=map?.markers.filter(p=>kinds.includes(p.kind)&&(!hideFound||!p.found)&&(!photoGuides||!withPhoto||hasChestGuide(p.id))&&(p.title+' '+p.note+' '+t(markerLabels[p.kind])).toLowerCase().includes(query.trim().toLowerCase()))??[]
   const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
@@ -217,6 +220,7 @@ export function WorldMap({game,p,patch}:Editor){
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
         {markerKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
+        {photoGuides&&<label><input type="checkbox" checked={withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
       <div className="world-map-summary"><b>{map.base?t(map.name):map.name}</b><span>{t('Найдено')}: {map.markers.filter(p=>p.found).length} / {map.markers.length}</span></div>
       <div className="world-map-layout">
@@ -240,7 +244,8 @@ export function WorldMap({game,p,patch}:Editor){
         </div>
         <aside className="world-map-panel card">
           {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);changeMarker({title:String(f.get('title')).trim(),kind:f.get('kind') as MapMarker['kind'],note:String(f.get('note')).trim()})}}>
-            {map.base&&marker.id.startsWith('maante:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p><p>{t('Этаж, условия доступа и фото для этой точки пока не проверены.')}</p></div>}
+            {map.base&&marker.id.startsWith('maante:')&&<div className="world-map-note"><b>{t(marker.title)}</b><p>{t('Район')}: {t(marker.region??'Район не уточнён')}</p>{!hasChestGuide(marker.id)&&<p>{t('Этаж, условия доступа и фото для этой точки пока не проверены.')}</p>}</div>}
+            {photoGuides&&markerSymbol(marker)==='gift'&&<MapPointGuide key={marker.id} id={marker.id}/>}
             <label>{t('Название точки')}<input name="title" maxLength={120} defaultValue={map.base?t(marker.title):marker.title} placeholder={t(markerLabels[marker.kind])}/></label>
             <label>{t('Тип точки')}<select name="kind" defaultValue={marker.kind}>{markerKinds.map(kind=><option key={kind} value={kind}>{t(markerLabels[kind])}</option>)}</select></label>
             <label>{t('Описание')}<textarea name="note" maxLength={2000} defaultValue={marker.note}/></label>
@@ -248,7 +253,7 @@ export function WorldMap({game,p,patch}:Editor){
             <button className={marker.found?'soft':'primary'} type="button" onClick={()=>changeMarker({found:!marker.found})}><Check size={16}/>{t(marker.found?'Отметить ненайденным':'Отметить найденным')}</button>
             <button className="soft" type="button" onClick={()=>{if(confirm(t('Удалить эту точку?'))){patch({worldMap:{...map,markers:map.markers.filter(p=>p.id!==marker.id)}});select('')}}}><Trash2 size={16}/>{t('Удалить точку')}</button>
           </form>:<p>{t('Выбери точку на карте или в списке.')}</p>}
-          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
+          <div className="world-map-list">{!visible.length&&<p>{t('Подходящих точек нет.')}</p>}{visible.map(pin=><button className="soft" key={pin.id} aria-pressed={pin.id===selected} onClick={()=>focusMarker(pin)}><MapObjectIcon name={markerSymbol(pin)}/>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}{photoGuides&&hasChestGuide(pin.id)&&<Camera size={14} className="map-photo-badge" aria-label={t('Фото места')}/>} {pin.found&&<Check size={14} className="map-list-found"/>}</button>)}</div>
         </aside>
       </div>
     </>}
