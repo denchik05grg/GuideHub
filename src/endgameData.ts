@@ -58,14 +58,31 @@ export const endgameModes:EndgameMode[]=[{
   startsAt:'2026-12-16T21:00:00Z',endsAt:'2026-12-30T21:00:00Z',
   period:copy('Heartforge Circle · до 30 декабря, 20:59 UTC','Heartforge Circle · through December 30, 20:59 UTC'),
   rules:[copy('Две половины, два разных отряда и общий таймер.','Two halves, two distinct parties and one shared timer.'),
+    copy('Резонанс Heartforge: урон Хаоса и Психики +30%, ментальный урон +15%. Значения совпадают в Global-обсуждении и CN-гайде; официальной таблицы нет.','Heartforge Resonance: Chaos and Psyche DMG +30%, Mental DMG +15%. Global community and CN guide values agree; no official table is available.'),
+    copy('Эти бонусы усиливают соответствующий тип урона, а не весь урон отряда. Прибавлять 30% ко всему DPS нельзя.','These bonuses affect their respective damage types, not total party damage. Do not add 30% to the whole team DPS.'),
     copy('С 30 декабря, 21:00 UTC: Muted Circle. На последней станции понадобятся три отряда с отдельными таймерами.','From December 30, 21:00 UTC: Muted Circle. Its final station needs three parties with separate timers.')],
-  caveat:copy('Бонусы и враги Heartforge не подтверждены. Ниже — сильная пара для эндгейма, а не доказанный оптимум сезона. Порядок половин выбирай по сопротивлениям врагов.','Heartforge buffs and enemies are unverified. This is a strong general endgame pair, not a proven seasonal optimum. Assign halves according to enemy resistances.'),
+  caveat:copy('Враги Global по станциям ещё не подтверждены. В CN-гайде на станции 12: сверху Маммон (Cosmos/Chaos), снизу Серенетти (Psyche/Chaos), оба ур. 90. Это ориентир, не подтверждённая таблица Global. Порядок команд проверь по карточке врагов в игре. Составы из гайдов, без сезонных замеров DPS.','Global enemies by stop are not yet verified. The CN guide lists Lv. 90 Mammon (Cosmos/Chaos) above and Serenetti (Psyche/Chaos) below at stop 12. This is a reference, not a confirmed Global lineup. Check enemy details in game before assigning halves. Guide teams have no seasonal DPS benchmarks.'),
   sources:[{title:'NTE Global · Heartforge',url:'https://bsky.app/profile/nte-global.bsky.social/post/3n4rrcz67522e'},
     {title:'GachaFans · Beyond the Rails',url:'https://gachafans.com/nte/guides/endgame-guide'},
+    {title:'Reddit · Global Heartforge',url:'https://www.reddit.com/r/NevernessToEverness/comments/1ym0vu7/heartforge_circle/'},
+    {title:'Jape · TapTap · CN Heartforge',url:'https://www.taptap.cn/moment/880536145270672847'},
+    {title:'GachaFans · Teams 1.6',url:'https://gachafans.com/nte/guides/best-teams'},
     {title:'Prydwen · Team tiers',url:'https://www.prydwen.gg/neverness-to-everness/team-tier-list'},
     {title:'Mobalytics · Shinku Charge',url:'https://mobalytics.gg/neverness-to-everness/teams/shinku-charge-team-blossom-remora'},
     {title:'Prydwen · Lacrimosa Quickswap',url:'https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa'}],
   recommendations:[{
+    id:'premium-charge-discord',title:copy('Приоритет · полный набор лимитированных','Priority · full limited roster'),
+    note:copy('Основная пара GachaFans 1.6: Заряд и Диссонанс без общих героев. Вторая команда использует бонусы Хаоса и Психики.','GachaFans 1.6 primary pair: Charge and Discord with no shared heroes. The second party uses the Chaos and Psyche bonuses.'),
+    parties:[{label:copy('Заряд · Синку и Аканэ Рин','Charge · Shinku and Akane Rin'),heroes:['shinku','elyms','akane-rin','iroi'],
+      tip:copy('Ремора → Цветение; Элимс усиливает Синку, Ирои лечит.','Remora → Blossom; Elyms buffs Shinku, Iroi heals.')},
+    {label:copy('Диссонанс · Лакримоса и Блэкбёрд','Discord · Lacrimosa and Blackbird'),heroes:['lacrimosa','zankou','blackbird','sakiri'],
+      tip:copy('Дзанкоу поддерживает Горение, Блэкбёрд запускает Нову.','Zankou sustains Scorch; Blackbird starts Nova.')}]
+  },{
+    id:'nitsa-exe-charge',title:copy('Вариант версии 1.6 · Ницца и Экс','Version 1.6 option · Nitsa and Exe'),
+    note:copy('Пара из того же гайда. Экс и Ницца используют сезонные бонусы; второй отряд не забирает их напарников.','Another pair from the same guide. Exe and Nitsa use the seasonal bonuses; the other party keeps their partners free.'),
+    parties:[{label:copy('Заряд · Чиз','Charge · Chiz'),heroes:['chiz','zero','jiuyuan','hathor']},
+      {label:copy('Нова · Экс и Ницца','Nova · Exe and Nitsa'),heroes:['exe','blackbird','nitsa','sakiri']}]
+  },{
     id:'charge-discord',title:copy('Заряд + быстрая смена','Charge + Quickswap'),
     note:copy('Два архетипа категории T0 у Prydwen на 27.12.2026. Восемь разных героев; места половин можно поменять.','Two archetypes rated T0 by Prydwen on December 27, 2026. Eight different characters; halves can be swapped.'),
     parties:[{label:copy('Заряд · Синку','Charge · Shinku'),heroes:['shinku','hathor','zero','iroi'],
