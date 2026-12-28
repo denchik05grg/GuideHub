@@ -1,8 +1,9 @@
 import {t as i18nText} from './i18n'
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {catalog,type Game,type Guide} from './catalog'
 import type {Editor} from './model'
 import {TeamEquipment,guideEquipment} from './TeamEquipment'
+import {GuideTeamComparison} from './GuideTeamComparison'
 
 const starters={nte:['mint','adler','haniel','aurelia'],silver:['cordelia','alf','lorin','firtho']}
 const slug=(g:Guide)=>(g.esper??g.detective)!.slug
@@ -26,6 +27,7 @@ export function SquadChart({game,guide,teams,hero,p,patch}:{game:Game;guide:Guid
   const [slot,setSlot]=useState(1)
   const [query,search]=useState('')
   const [picking,pick]=useState(false)
+  const squadRef=useRef<HTMLDivElement>(null),rankingRef=useRef<HTMLDivElement>(null)
   const target=guide.hero!
   function replace(card:Guide){
     if(slot===0||card.hero===target)return
@@ -50,9 +52,9 @@ export function SquadChart({game,guide,teams,hero,p,patch}:{game:Game;guide:Guid
     }
   }
   return <div className="team-comparison">
-    <div className="squad-heading">
+    <div className="squad-heading" ref={squadRef}>
       <div><small>{i18nText("Твой отряд")}</small><h3>{i18nText(guide.title)}{i18nText(keyOf(chosen)===keyOf(starter)?' + F2P':'')}</h3></div>
-      <button className="soft" onClick={()=>{setChosen(starter);pick(false)}}>{i18nText("Взять F2P")}</button>
+      <div className="actions"><button className="primary" onClick={()=>rankingRef.current?.scrollIntoView({block:'start'})}>{i18nText('Сравнить команды')}</button><button className="soft" onClick={()=>{setChosen(starter);pick(false)}}>{i18nText("Взять F2P")}</button></div>
     </div>
     <p>{i18nText("Выбирай напарников, оружие и сеты каждого героя. По умолчанию стоят примеры из гайдов, ★ отмечены рекомендации. Выбор сохраняется для каждого героя.")}</p>
     <div className="party-four">{chosen.map((card,i)=><article className="party-member" key={card.hero}>
@@ -70,11 +72,6 @@ export function SquadChart({game,guide,teams,hero,p,patch}:{game:Game;guide:Guid
       )}</div>
     </div>}
     <small>{i18nText("F2P — выбранный герой и три доступных напарника. Условия получения зависят от наград аккаунта.")}</small>
-    {!!roster.size&&<details><summary>{i18nText("Команды из гайдов · ")}{roster.size}</summary>
-      {[...roster.values()].map(cards=><div className="team-score" key={keyOf(cards)}>
-        <div className="party-base">{cards.map(c=><span key={c.path}>{portrait(c)}{i18nText(c.title)}</span>)}</div>
-        <button className="soft" disabled={keyOf(cards)===keyOf(chosen)} onClick={()=>{setChosen(cards);pick(false)}}>{i18nText("Выбрать состав")}</button>
-      </div>)}
-    </details>}
+    <div className="team-ranking-anchor" ref={rankingRef}><GuideTeamComparison game={game} guide={guide} teams={[...roster.values()].map(members=>({members,title:'Команда из гайда'}))} chosen={chosen} choose={cards=>{setChosen(cards);pick(false);requestAnimationFrame(()=>squadRef.current?.scrollIntoView({block:'start'}))}}/></div>
   </div>
 }
