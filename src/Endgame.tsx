@@ -5,6 +5,7 @@ import {ru} from './ru'
 import type {Game} from './catalog'
 import {endgameModes,endgameHeroes,seasonStatus,type Copy} from './endgameData'
 import {endgameBuild,endgameBuildSources} from './endgameBuilds'
+import {ReferenceRotation} from './ReferenceRotation'
 import './endgame.css'
 
 registerNames({'Endgame':'Эндгейм','Seasonal teams and challenges':'Сезонные команды и испытания'})
@@ -42,6 +43,7 @@ export function Endgame({game}:{game:Game}){
         <small className="endgame-build-basis">{build.note?text(build.note):ui('Базовая сборка из профиля','Baseline profile build')}</small>
         {build.source&&<a className="endgame-build-source" href={build.source.url} target="_blank" rel="noreferrer">{build.source.title}<ArrowUpRight size={12}/></a>}</div></article>
         })}</div>{party.tip&&<p>{text(party.tip)}</p>}
+        <ReferenceRotation game={game} members={endgameHeroes(game,party.heroes)} mode={mode.id}/>
       </section>)}</div>
     </article>)}</div>
     <footer className="endgame-sources"><b>{ui('Источники и условия','Sources and conditions')}</b><p>{ui('Составы не требуют импорта аккаунта. Показаны базовые сборки из профилей и отмеченные адаптации под отряд, не рассчитанный сезонный оптимум. Характеристики — приоритеты, не итоговые значения. Для других регионов даты могут отличаться.','No account import required. These are baseline profile builds and labeled party adaptations, not calculated seasonal optima. Stats are priorities, not final totals. Dates may differ by region.')}</p>{mode.id==='hotel'&&<p>{ui('Для отеля базовые сеты не проверены как оптимальные. Катализаторы и карты забега подбирай под активного героя и крыло. Приоритеты поддержки относятся к обычной сборке героя.','Baseline sets are not verified as Hotel optima. Draft run Catalysts and cards for the active character and wing. Support priorities describe the character’s regular build.')}</p>}<div>{[...mode.sources,...game==='silver'?[endgameBuildSources.silver,endgameBuildSources.shield]:[endgameBuildSources.sets,endgameBuildSources.nitsa]].map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer">{t(source.title)}<ArrowUpRight size={13}/></a>)}</div></footer>

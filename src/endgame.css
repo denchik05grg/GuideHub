@@ -42,4 +42,19 @@
 .endgame-sources{font-size:.85rem}
 .endgame-sources>div{display:flex;flex-wrap:wrap;gap:12px 20px}
 .endgame-sources a{display:inline-flex;align-items:center;gap:4px}
+.reference-rotation{margin-top:18px;border:1px solid var(--edge);border-radius:10px;padding:12px;font-size:.84rem}
+.reference-rotation>summary{color:var(--accent);font-weight:700;line-height:1.6}
+.reference-rotation p{color:var(--muted);line-height:1.6}
+.reference-rotation ol{list-style:none;padding:0;counter-reset:rotation;display:grid;gap:14px}
+.reference-rotation ol>li{display:flex;align-items:flex-start;gap:9px;counter-increment:rotation}
+.reference-rotation ol>li:before{content:counter(rotation);font-size:.75rem;color:var(--accent);flex:none;line-height:32px}
+.reference-rotation ol img{width:26px;height:35px;object-fit:cover;border-radius:4px}
+.reference-rotation ol p{margin:4px 0 0}
+.reference-rotation ol>li>div{min-width:0}
+.reference-multipliers>summary{font-weight:700;line-height:1.6}
+.reference-multipliers ul{list-style:none;padding:0;display:grid;gap:12px}
+.reference-multipliers li{display:grid;gap:4px;line-height:1.6}
+.reference-multipliers li>span{color:var(--muted);overflow-wrap:anywhere}
+.reference-rotation-sources{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.74rem}
+.reference-rotation-missing{font-size:.78rem;color:var(--muted);margin-top:16px;line-height:1.6}
 @media(max-width:600px){.endgame{gap:18px}.endgame-season,.endgame-package,.endgame-sources{padding:16px}.endgame-members{gap:6px}.endgame-member{padding:4px}.endgame-member b{font-size:.76rem}.endgame-modes button{flex:1;font-size:.85rem}.endgame-parties{gap:22px}.endgame h2{font-size:1.16rem}}
