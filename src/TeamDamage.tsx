@@ -6,6 +6,7 @@ import {rankSquads} from './engine'
 import {teamEffectSchema,gearSchema,type Editor} from './model'
 import {actionKinds} from './combat'
 import {statLabels} from './standard'
+import {SeasonSelector,SeasonComparison} from './SeasonSimulation'
 
 const format=(value:number)=>value.toLocaleString(numberLocale(),{maximumFractionDigits:1})
 const fields=[['attack','АТК от базовой, п.п.'],['bonus','Бонус урона, п.п.'],['crit','Крит. урон, п.п.'],['chance','Шанс крита, п.п.'],['penetration','Пробивание сопротивления, п.п.'],['ignore','Игнорирование защиты, п.п.'],['resonanceChance','Крит резонанса, п.п.'],['resonanceCrit','Множитель крита резонанса, п.п.']] as const
@@ -27,6 +28,7 @@ export function TeamDamage({game,p,patch,target,calculate}:{game:Editor['game'];
     {i18nText(target==='Золушка'&&<p>{i18nText("По гайдам SilverPalaceMeta сначала подготовь усиления союзников. Ульта Алой Розы повышает критический урон, Синтия II помогает собрать врагов под обстрел. Способности, зависящие от пробуждений, учитывай только при нужном уровне развития.")}</p>)}
     <p>{i18nText("Сохрани каждому участнику ротацию в «Калькуляторе». Длительность, параметры защиты и сопротивление врага должны совпадать. Время действий задаётся от начала общего боя.")}</p>
     <div className="team-rotation-settings">
+      <SeasonSelector game={game} p={p} patch={patch}/>
       <h3>{i18nText("Общая шкала боя и эффекты предметов")}</h3>
       <p>{i18nText("Действия всех четырёх героев объединяются по времени. Реакции NTE и резонанс Silver Palace считаются из явно добавленных действий — автоматического угадывания срабатываний нет.")}</p>
       <label className="check"><input type="checkbox" checked={settings.unbuffedStats} onChange={e=>patch({teamSimulation:{...settings,unbuffedStats:e.target.checked,equipmentEffects:e.target.checked&&settings.equipmentEffects}})}/>{i18nText("Постоянные свойства предметов уже включены в характеристики; временные и командные эффекты предметов не внесены вручную")}</label>
@@ -52,6 +54,7 @@ export function TeamDamage({game,p,patch,target,calculate}:{game:Editor['game'];
     {i18nText(ranked.slice(0,5).map((team,i)=><article className="team-result" key={team.members.map(m=>m.name).join('|')}>
       <h3>{i18nText(i===0?'Лучший из рассчитанных вариантов':'Альтернативный состав')} · {i18nText(format(team.dps))} DPS</h3>
       <p>{i18nText(format(team.total))} {i18nText(" урона за ")}{i18nText(team.seconds)} {i18nText(" с")}{i18nText(i>0&&ranked[0].dps>0?' · На '+format((1-team.dps/ranked[0].dps)*100)+'% ниже первого':'')}</p>
+      <SeasonComparison p={p} builds={team.members.map(member=>member.build)} total={team.total} seconds={team.seconds}/>
       {i18nText(team.timeline&&<>
         <p>{i18nText("Проверено сочетаний экипировки: ")}{i18nText(team.combinations)}{i18nText(". Реакции: ")}{i18nText(format(['blossom','scorch','nova'].reduce((sum,key)=>sum+(team.damageByKind?.[key]??0),0)))} {i18nText(" · Резонанс: ")}{i18nText(format(team.damageByKind?.resonance??0))}</p>
         {i18nText(!team.searchComplete&&<p className="comparison-notice">{i18nText("Достигнут лимит перебора. Это лучший из проверенных вариантов, а не доказанный максимум среди всех комплектов.")}</p>)}

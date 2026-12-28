@@ -1,9 +1,10 @@
-import {calculateHit,type Kind} from './combat'
+import type {Kind} from './combat'
 import {findEsper} from './nte'
 import {detectives} from './libraryData'
 import {catalog} from './catalog'
 import {resolveWeapon,resolveSet,resolveAllyEffects,type EffectStats,type EffectContext,type EffectEvent} from './equipmentEffects'
 import type {Gear,Profile,Config} from './model'
+import {calculateSeasonHit,seasonState,seasons} from './seasonDamage'
 
 type Modifier=EffectStats&{resonanceChance?:number;resonanceCrit?:number}
 type Applied={source:string;label:string;stats:Modifier}
@@ -23,6 +24,7 @@ export function simulateSquad(p:Profile,builds:Gear[]){
   const reference=p.rotations?.[builds[0]?.hero]
   const seconds=reference?.seconds??0
   const warnings=new Set<string>()
+  const season=p.teamSimulation?.season??'none',seasonHistory=seasonState()
   let valid=!!seconds&&!!builds.length&&new Set(builds.map(g=>g.hero)).size===builds.length
   const histories=new Map(builds.map(g=>[g.hero,[] as EffectEvent[]]))
   const damageHistory:{owner:string;time:number;element:string}[]=[]
@@ -144,9 +146,11 @@ export function simulateSquad(p:Profile,builds:Gear[]){
       hp:g.hp===undefined?undefined:g.hp+(g.baseHp??0)*(modifier.health??0)/100,
       def:g.def===undefined?undefined:g.def+(g.baseDef??0)*(modifier.defense??0)/100,
       bonus:g.bonus+(modifier.bonus??0),chance:Math.min(100,g.chance+(modifier.chance??0)),crit:g.crit+(modifier.crit??0)}
-    const hit=reason?{...zero,warning:reason}:calculateHit(updated,a,{...config,combat:{...config.combat!,ignore:Math.min(100,config.combat!.ignore+(modifier.ignore??0)),penetration:config.combat!.penetration+(modifier.penetration??0),resonanceChance:config.combat!.resonanceChance+(modifier.resonanceChance??0),resonanceCrit:config.combat!.resonanceCrit+(modifier.resonanceCrit??0)}})
+    const encounter={...config,combat:{...config.combat!,ignore:Math.min(100,config.combat!.ignore+(modifier.ignore??0)),penetration:config.combat!.penetration+(modifier.penetration??0),resonanceChance:config.combat!.resonanceChance+(modifier.resonanceChance??0),resonanceCrit:config.combat!.resonanceCrit+(modifier.resonanceCrit??0)}}
+    const hit=reason?{...zero,warning:reason}:calculateSeasonHit(season,updated,a,encounter,damageElement,history,seasonHistory)
+    if('seasonEffect' in hit&&season!=='none'&&(hit.seasonEffect.bonus||hit.seasonEffect.penetration))applied.push({source:'Сезон',label:seasons[season].ru,stats:{bonus:hit.seasonEffect.bonus,penetration:hit.seasonEffect.penetration}})
     reason=hit.warning
-    if(reason)valid=false
+    if(reason){valid=false;warnings.add(reason)}
     timeline.push({...a,owner:g.hero,...hit,reason,effects:applied})
     if(hit.average>0&&!reason){
       if(a.kind==='heal')history.push({kind:'heal',time:a.time})

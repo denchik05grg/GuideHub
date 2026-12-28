@@ -165,7 +165,7 @@ export function rankSquads(game:Game,p:Profile,target:string){
       const motive=silverGear.find(m=>m.kind==='motives'&&m.title===g.weapon.replace(/\s+#\d+$/,''))
       return !motive||motive.meta.startsWith(detectives.find(h=>h.name===g.hero)?.job+' ')
     }
-    if(p.teamSimulation?.equipmentEffects){
+    if(p.teamSimulation?.equipmentEffects||p.teamSimulation?.season&&p.teamSimulation.season!=='none'){
       const result=optimizeSquad(p,group.map(h=>h.name),eligible)
       if(result)ranked.push(result)
       continue

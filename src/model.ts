@@ -2,6 +2,7 @@ import {z} from 'zod'
 import {roles, type Game} from './catalog'
 import {combatSchema,actionKinds} from './combat'
 import {worldMapSchema} from './mapData'
+import {seasonIds} from './seasonDamage'
 
 const name=z.string().trim().min(1).max(80)
 const n=z.number().nonnegative().max(1e7)
@@ -28,7 +29,7 @@ export const profileSchema=z.object({
   config, rotations:z.record(z.string(),config).optional(),teamEffects:z.array(teamEffectSchema).max(100).optional(),
   loadouts:z.record(z.string(),z.object({weapon:z.string().trim().max(80),set:z.string().trim().max(80),weaponRank:z.number().int().min(1).max(5).optional(),presetId:name.optional(),presetRevision:n.int().optional()})).optional(),
   buildPresets:z.array(buildPresetSchema).max(200).optional(),
-  teamSimulation:z.object({equipmentEffects:z.boolean(),unbuffedStats:z.boolean(),boss:z.boolean().default(false),affected:z.boolean().default(false)}).optional(),
+  teamSimulation:z.object({equipmentEffects:z.boolean(),unbuffedStats:z.boolean(),boss:z.boolean().default(false),affected:z.boolean().default(false),season:z.enum(seasonIds).optional()}).optional(),
   budget:n.int(), goals:z.array(goal).max(500)
 }).refine(p=>new Set(p.heroes.map(h=>h.name)).size===p.heroes.length &&
   new Set(p.gear.map(g=>g.id)).size===p.gear.length && p.gear.every(g=>p.heroes.some(h=>h.name===g.hero)) &&
