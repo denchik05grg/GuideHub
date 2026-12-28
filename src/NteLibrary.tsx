@@ -5,6 +5,7 @@ import {heroStories} from './heroStories'
 import levels from './nteLevels.json'
 import {SquadChart} from './SquadChart'
 import {GearRoster,loadout} from './GearRoster'
+import {HeroPresets} from './BuildPresets'
 import {heroTips} from './heroTips'
 import {useState,useRef,useEffect} from 'react'
 import {rankGear,simulate} from './engine'
@@ -155,6 +156,7 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
   const related=list.filter(c=>g.type?c.esper?.arc===g.type:g.set?c.esper?.sets.includes(g.title):
     g.item&&c.detective&&groups.some(k=>c.detective![k].includes(g.title)))
   const [tab,selectTab]=useState('Обзор')
+  const [presetDraft,newPresetDraft]=useState(0)
   const tabsRef=useRef<HTMLElement>(null)
   useEffect(()=>{
     const nav=tabsRef.current,active=nav?.querySelector<HTMLElement>('[aria-pressed=true]')
@@ -166,6 +168,7 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
   const builds=g.hero&&tab==='Урон'?rankGear(p,g.hero).filter(({g})=>!e||compatible(e,g.weapon)):[]
   const teams=list.filter(c=>g.hero&&c.members?.some(slot=>slot.includes(g.hero!)))
   return <div className="spec">
+    {g.hero&&<HeroPresets game={game} guide={g} p={p} patch={patch} openEditor={()=>{selectTab('Сеты');newPresetDraft(v=>v+1);requestAnimationFrame(()=>{const form=tabsRef.current?.parentElement?.querySelector<HTMLElement>('.build-preset-editor');form?.scrollIntoView({block:'center'});const input=form?.querySelector<HTMLInputElement>('input');input?.focus({preventScroll:true});input?.select()})}}/>}
     {i18nText(g.hero&&<nav className="profile-nav" aria-label={i18nText("Разделы персонажа")} ref={tabsRef}>
       {i18nText(['Обзор','Гайд','Способности','Прокачка','Оружие','Сеты','Урон','Отряды'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>selectTab(t)}>{i18nText(tabLabels[t])}</button>))}
     </nav>)}
@@ -215,7 +218,7 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
     </section>)}
     </section>)}
     {i18nText(g.hero&&(tab==='Оружие'||tab==='Сеты')&&<section>
-    <GearRoster guide={g} game={game} p={p} patch={patch} kind={tab==='Оружие'?'weapon':'set'} openTeams={()=>selectTab('Отряды')} openAccount={account} inspect={name=>view(list.find(c=>c.category==='Снаряжение'&&c.title===name)!)}/>
+    <GearRoster key={presetDraft} guide={g} game={game} p={p} patch={patch} kind={tab==='Оружие'?'weapon':'set'} openTeams={()=>selectTab('Отряды')} openAccount={account} inspect={name=>view(list.find(c=>c.category==='Снаряжение'&&c.title===name)!)}/>
       {i18nText(d&&tab==='Сеты'&&<details><summary>{i18nText("Эпифании и катализаторы")}</summary>
         {i18nText(groups.slice(2).map(k=><div key={k}><h3>{i18nText(itemKinds[k])}</h3>{i18nText(items(d[k]))}{i18nText(k==='catalysts'&&<small>{i18nText("Названия катализаторов — рабочий перевод; официальная русская терминология пока не сверена.")}</small>)}</div>))}</details>)}
     </section>)}

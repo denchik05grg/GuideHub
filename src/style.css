@@ -575,6 +575,28 @@ dialog{width:min(630px,93vw)}
 .hero-profile .hero-history summary{font-weight:700}
 .hero-profile .profile-shortcuts{margin:18px 0 24px}
 .hero-profile .credit{font-size:.74rem;padding-top:16px;border-top:1px solid var(--edge)}
+.hero-profile .spec>section.hero-presets{padding:16px 20px;margin-bottom:16px}
+.preset-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.preset-heading h2{font:750 .95rem 'Manrope Variable',sans-serif;margin:0}
+.preset-heading h2 small{font-size:.7rem;margin-left:5px}
+.preset-heading .soft{font-size:.72rem;padding:7px 10px;flex-shrink:0}
+.hero-presets>p{font-size:.77rem;line-height:1.55;margin:7px 0 0;overflow-wrap:anywhere}
+.hero-presets>small{display:block;font-size:.72rem;margin-top:7px;color:var(--accent)}
+.preset-list{display:flex;flex-wrap:wrap;gap:8px}
+.preset-chip{display:flex;border:1px solid var(--edge);background:var(--field);border-radius:9px;max-width:100%;overflow:hidden}
+.preset-chip button:first-child{padding:8px 11px;font-size:.78rem;min-width:0;text-align:left}
+.preset-chip button:first-child span{overflow-wrap:anywhere;min-width:0}
+.preset-chip button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.preset-remove{padding:7px 9px;flex-shrink:0;color:var(--muted);border-left:1px solid var(--edge)}
+.preset-remove:hover{color:#f5a5a5}
+.build-preset-editor{display:grid;gap:10px;border-top:1px solid var(--edge);margin-top:18px;padding-top:16px;min-width:0}
+.build-preset-editor h4{margin:0;font-size:.9rem}
+.build-preset-editor p{margin:0;font-size:.74rem}
+.build-preset-editor label{display:grid;gap:6px;font-size:.78rem;min-width:0}
+.build-preset-editor input{width:100%;min-width:0}
+.build-preset-editor>button{justify-self:start}
+.preset-suggestions{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:680px){.hero-profile .spec>section.hero-presets{padding:14px}.preset-heading{align-items:flex-start}.preset-heading h2{font-size:.85rem}.preset-heading .soft{font-size:.66rem;padding:6px}.preset-chip button:first-child{font-size:.74rem}.preset-remove{min-width:36px}}
 @media(max-width:1100px){.hero-profile .spec>.profile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-overview-layout{grid-template-columns:1fr}}
 @media(max-width:680px){.hero-profile-banner{grid-template-columns:108px minmax(0,1fr);padding:16px;gap:16px}.hero-profile-art{grid-column:1;grid-row:1}.hero-profile-copy{display:contents}.hero-profile-name{grid-column:2;grid-row:1}.hero-profile-name .kicker{font-size:.6rem}.hero-profile-name h1{font-size:1.9rem;margin:8px 0 0}.hero-profile-meta,.hero-profile-actions{grid-column:1/-1;margin:0}.hero-profile-meta{gap:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.hero-profile-meta>div{min-width:0}.hero-profile-meta b{font-size:.74rem;line-height:1.4;display:block}.hero-profile-top{gap:8px}.hero-profile-top .soft{font-size:.69rem;padding:8px}.hero-profile-top .previous{font-size:.75rem}.hero-profile .spec>.profile-nav{top:73px;gap:3px;padding:5px}.hero-profile .spec>.profile-nav button{font-size:.69rem;padding:7px 3px;min-height:48px}.hero-profile .hero-about-panel,.hero-profile .hero-stats-panel,.hero-profile .spec>section:not([hidden]){padding:16px}.hero-profile .hero-numbers strong{font-size:1.15rem}.hero-profile .profile-shortcuts{grid-template-columns:1fr}}
 @media(max-width:680px){.wiki-header{padding:18px;align-items:flex-start;flex-direction:column;gap:14px}.wiki-header h1{font-size:2rem}.wiki-header-art{width:85%}.wiki-header p{font-size:.8rem}.wiki-filter-panel{padding:14px}.wiki-search-row{align-items:stretch;flex-direction:column;gap:8px}.wiki-search-row .search{width:100%}.wiki-search-row>button{align-self:flex-end}.wiki-filter-row{grid-template-columns:1fr;gap:5px;margin:12px 0}.wiki-filter-row>span{padding:0}.wiki-chip{font-size:.72rem;padding:6px 9px}.wiki-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wiki-card-copy{padding:10px}.wiki-card .mark{width:36px;height:36px}}

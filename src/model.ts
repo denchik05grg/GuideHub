@@ -20,15 +20,21 @@ export const teamEffectSchema=z.object({
   attack:n.max(1000).optional(),resonanceChance:n.max(1000).optional(),resonanceCrit:n.max(1000).optional(),preset:z.string().max(80).optional()
 }).refine(e=>e.end>e.start)
 export type TeamEffect=z.infer<typeof teamEffectSchema>
+export const buildPresetSchema=z.object({id:name,hero:name,name,weapon:name,set:name,weaponRank:n.int().min(1).max(5).default(1)})
+export type BuildPreset=z.infer<typeof buildPresetSchema>
 export const profileSchema=z.object({
   worldMap:worldMapSchema.optional(),
   favorites:z.array(z.string().max(200)).max(500),heroes:z.array(heroSchema).max(150),gear:z.array(gearSchema).max(500),
   config, rotations:z.record(z.string(),config).optional(),teamEffects:z.array(teamEffectSchema).max(100).optional(),
-  loadouts:z.record(z.string(),z.object({weapon:z.string().trim().max(80),set:z.string().trim().max(80),weaponRank:z.number().int().min(1).max(5).optional()})).optional(),
+  loadouts:z.record(z.string(),z.object({weapon:z.string().trim().max(80),set:z.string().trim().max(80),weaponRank:z.number().int().min(1).max(5).optional(),presetId:name.optional(),presetRevision:n.int().optional()})).optional(),
+  buildPresets:z.array(buildPresetSchema).max(200).optional(),
   teamSimulation:z.object({equipmentEffects:z.boolean(),unbuffedStats:z.boolean(),boss:z.boolean().default(false),affected:z.boolean().default(false)}).optional(),
   budget:n.int(), goals:z.array(goal).max(500)
 }).refine(p=>new Set(p.heroes.map(h=>h.name)).size===p.heroes.length &&
   new Set(p.gear.map(g=>g.id)).size===p.gear.length && p.gear.every(g=>p.heroes.some(h=>h.name===g.hero)) &&
+  new Set((p.buildPresets??[]).map(b=>b.id)).size===(p.buildPresets?.length??0) &&
+  new Set((p.buildPresets??[]).map(b=>JSON.stringify([b.hero,b.name.toLowerCase()]))).size===(p.buildPresets?.length??0) &&
+  Object.entries(p.loadouts??{}).every(([hero,v])=>!v.presetId||p.buildPresets?.some(b=>b.id===v.presetId&&b.hero===hero)) &&
   (['weapon','set','hero'] as const).every(field=>{
     const locked=p.gear.filter(g=>g.locked).map(g=>g[field])
     return new Set(locked).size===locked.length

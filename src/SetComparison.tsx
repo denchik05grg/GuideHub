@@ -1,5 +1,6 @@
 import {t as i18nText,numberLocale} from './i18n'
-import {useMemo,useState,useRef} from 'react'
+import {useMemo,useState,useRef,useEffect} from 'react'
+import {PresetEditor} from './BuildPresets'
 import {catalog,type Guide,type Game} from './catalog'
 import type {Profile,Editor} from './model'
 import {rankGear} from './engine'
@@ -22,6 +23,13 @@ export function SetComparison({game,guide,p,patch,inspect,kind='set',openTeams,o
   const [base,setBase]=useState(kind==='weapon'?weapon:set)
   const [active,select]=useState(base)
   const [showAll,expand]=useState(false)
+  useEffect(()=>{
+    if(!selected)return
+    const nextWeapon=choices.find(item=>item.title===selected.weapon)?.title,nextSet=sets.find(item=>item.title===selected.set)?.title
+    if(!nextWeapon||!nextSet)return
+    chooseWeapon(nextWeapon);chooseSet(nextSet);setBase(kind==='weapon'?nextWeapon:nextSet);select(kind==='weapon'?nextWeapon:nextSet)
+    configure(old=>({...old,weaponRank:selected.weaponRank??1}))
+  },[selected?.weapon,selected?.set,selected?.weaponRank,selected?.presetRevision,kind])
   const previewRef=useRef<HTMLDivElement>(null)
   const variantsRef=useRef<HTMLDivElement>(null)
   const rows=useMemo(()=>kind==='set'?compareStandard(game,guide,weapon,sets.map(item=>item.title),settings):
@@ -116,6 +124,7 @@ export function SetComparison({game,guide,p,patch,inspect,kind='set',openTeams,o
         <h4 className="step-heading"><span className="step-number">3</span>{i18nText("Сохрани свой выбор")}</h4>
         <div className="chosen-items"><div>{art(current.weapon)}<span><small>{i18nText("Оружие · R")}{settings.weaponRank??1}</small><b>{i18nText(ru(current.weapon))}</b></span></div><div>{art(current.set)}<span><small>{i18nText("Сет")}</small><b>{i18nText(ru(current.set))}</b></span></div></div>
         <div className="actions save-build"><button className="primary" onClick={()=>patch({loadouts:{...p.loadouts,[guide.hero!]:{weapon:current.weapon,set:current.set,weaponRank:settings.weaponRank}}})} disabled={saved}>{i18nText(saved?'✓ Сборка сохранена':'Сохранить сборку')}</button>{saved&&openTeams&&<button className="soft" onClick={openTeams}>{i18nText("Перейти к командам героя →")}</button>}</div>
+        <PresetEditor game={game} guide={guide} p={p} patch={patch} value={{weapon:current.weapon,set:current.set,weaponRank:settings.weaponRank}}/>
         <small>{i18nText("Оружие и сет сохранятся для этого героя во вкладке «Команды героя».")}</small>
         <details className="build-numbers"><summary>{i18nText("Характеристики этой сборки")}</summary><p>{i18nText(current.main)}</p><p>{i18nText("АТК ")}{i18nText(fmt(current.gear.atk))} · HP {i18nText(fmt(current.gear.hp!))} {i18nText(" · Защита ")}{i18nText(fmt(current.gear.def!))}<br/>{i18nText("Шанс крита ")}{i18nText(fmt(current.rawChance))}{i18nText("% · Крит. урон ")}{i18nText(fmt(current.gear.crit))}{i18nText("% · Бонус урона ")}{i18nText(fmt(current.gear.bonus))}%</p>
         {current.rawChance>100&&<small>{i18nText("Шанс крита сверх 100% не повышает урон этого эталона.")}</small>}
