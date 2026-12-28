@@ -19,7 +19,7 @@
 .endgame-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px;margin-top:24px}
 .endgame-party{min-width:0}
 .endgame-party h3{font-size:1rem;margin:0 0 12px}
-.endgame-members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.endgame-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .endgame-member{min-width:0;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:7px;padding:6px;border:1px solid var(--edge);border-radius:10px;background:var(--field)}
 .endgame-member:hover{border-color:var(--accent)}
 .endgame-member b{font-size:.82rem;overflow-wrap:anywhere}
@@ -28,6 +28,17 @@
 .endgame-portrait img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top}
 .endgame-portrait>span{position:absolute;bottom:0;left:0;right:0;padding:6px 2px;text-align:center;background:#10101cdb;color:#fff;font-size:.66rem}
 .endgame-build{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:4px;color:var(--accent);font-size:.73rem}
+.endgame-hero{display:flex;gap:10px;text-decoration:none;color:var(--ink);padding:5px}
+.endgame-hero .endgame-portrait{width:54px;flex:none;align-self:flex-start}
+.endgame-identity{display:flex;flex-direction:column;gap:6px;min-width:0}
+.endgame-loadout{border-top:1px solid var(--edge);padding:10px 6px 6px;display:grid;gap:12px}
+.endgame-gear{display:flex;align-items:center;gap:8px;min-width:0}
+.endgame-gear img{width:30px;height:38px;object-fit:contain;flex:none}
+.endgame-gear>div{min-width:0;display:grid;gap:3px}
+.endgame-gear b{font-size:.78rem;line-height:1.5}
+.endgame-priorities p{font-size:.78rem;line-height:1.6;margin:5px 0 0}
+.endgame-member .endgame-build-basis{font-size:.7rem;line-height:1.6}
+.endgame-build-source{font-size:.68rem;line-height:1.5;display:inline-flex;align-items:center;gap:4px;overflow-wrap:anywhere}
 .endgame-sources{font-size:.85rem}
 .endgame-sources>div{display:flex;flex-wrap:wrap;gap:12px 20px}
 .endgame-sources a{display:inline-flex;align-items:center;gap:4px}
