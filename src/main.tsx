@@ -19,11 +19,14 @@ import {catalog,games,type Game,type Theme,type Guide,names,roster} from './cata
 import {empty,profileSchema,type Profile,type Editor} from './model'
 import {Account,Lab,Teams,Development} from './Tools'
 import {WorldMap} from './WorldMap'
+import {Endgame} from './Endgame'
+import {Trophy} from 'lucide-react'
 import {Map as MapIcon} from 'lucide-react'
 
-const nav=[['Гайдотека',BookOpen],['Карта',MapIcon],['Аккаунт',CircleUserRound],['Расчёты',Calculator],['Команды',Users],['Развитие',TrendingUp]] as const
+const nav=[['Гайдотека',BookOpen],['Карта',MapIcon],['Аккаунт',CircleUserRound],['Расчёты',Calculator],['Команды',Users],['Эндгейм',Trophy],['Развитие',TrendingUp]] as const
 type Section=typeof nav[number][0]
 const sectionInfo:Record<Section,{title:string;hint:string}>={
+  'Эндгейм':{title:'Эндгейм',hint:'Сезонные команды и испытания'},
   'Карта':{title:'Карта мира',hint:'Своя карта, точки и прогресс исследования'},
   'Гайдотека':{title:'Герои и гайды',hint:'Сборки, оружие и советы'},
   'Аккаунт':{title:'Мои персонажи',hint:'Твои герои и экипировка'},
@@ -138,6 +141,7 @@ function App(){
         {i18nText(section==='Команды'&&<Teams {...active} focus={focus} setFocus={setFocus} account={()=>go('Аккаунт')} calculate={()=>go('Расчёты')}/>)}
         {i18nText(section==='Развитие'&&<Development {...editor}/>)}
         {section==='Карта'&&<WorldMap {...editor}/>}
+        {section==='Эндгейм'&&<Endgame game={game}/>}
       </div>:!error&&<p>{i18nText("Открываю профиль…")}</p>)}
       </>)}
     </main>
