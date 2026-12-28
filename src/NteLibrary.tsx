@@ -170,26 +170,26 @@ export function Details({game,guide:g,p,patch,view,account}:{game:Game;guide:Gui
       {i18nText(['Обзор','Гайд','Способности','Прокачка','Оружие','Сеты','Урон','Отряды'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>selectTab(t)}>{i18nText(tabLabels[t])}</button>))}
     </nav>)}
     <div hidden={tab!=='Обзор'}>
-    {i18nText(g.hero&&<div className="profile-shortcuts" aria-label={i18nText("Что сделать с героем")}>
-      <button onClick={()=>selectTab('Сеты')}><span className="step-number">1</span><span><b>{i18nText("Подобрать сборку")}</b><small>{i18nText("Сравнить оружие и сеты")}</small></span><span aria-hidden="true">→</span></button>
-      <button onClick={()=>selectTab('Отряды')}><span className="step-number">2</span><span><b>{i18nText("Выбрать команду")}</b><small>{i18nText("Напарники и их экипировка")}</small></span><span aria-hidden="true">→</span></button>
-      <button onClick={()=>selectTab('Гайд')}><span className="step-number">?</span><span><b>{i18nText("Разобраться в герое")}</b><small>{i18nText("Как играть и что прокачивать")}</small></span><span aria-hidden="true">→</span></button>
-    </div>)}
     {i18nText(g.hero&&slug&&<section className="hero-intro">
-      <div className="identity-strip">
-        {i18nText([['Ранг',(e??d)!.rank],['Роль',d?.style??e?.role],['Атрибут',ru((e??d)!.element)],
-          [e?'Тип дуги':'Класс мотива',e?arcLabel(e.arc):ru(d!.job)]].map(([term,value])=>
-            <div key={term}><small>{i18nText(term)}</small><b>{i18nText(value)}</b></div>))}
-      </div>
-      {i18nText((stats||d)&&<><h3>{i18nText(d?'Характеристики · ур. 80':'Характеристики · максимум уровня')}</h3>
-        <div className="hero-numbers">{i18nText([['Здоровье',d?.hp??stats?.hp],['Атака',d?.atk??stats?.atk],['Защита',d?.defense??stats?.def]].map(([label,value])=>
-          <div key={label}><small>{i18nText(label)}</small><strong>{i18nText(value?.toLocaleString(numberLocale()))}</strong></div>))}</div></>)}
+      <div className="hero-overview-layout">
+      <section className="hero-about-panel"><h2>{i18nText('О герое')}</h2>
+      {g.description&&<p>{i18nText(ru(g.description))}</p>}
       <details className="hero-history">
         <summary>{i18nText("История персонажа")}</summary>
         <p>{i18nText(heroStories[slug])}</p>
         {i18nText((d||stats)&&<a target="_blank" rel="noreferrer" href={d?'https://silver-palacepedia.com/wiki/'+d.en.replaceAll(' ','_'):'https://nte.nanoka.cc/character/'+stats.id}>{i18nText("Профиль · ")}{i18nText(d?'Silver Palace Wiki':'Nanoka')}</a>)}
       </details>
+      </section>
+      {i18nText((stats||d)&&<section className="hero-stats-panel"><h2>{i18nText('Характеристики')}</h2><small>{i18nText(d?'Характеристики · ур. 80':'Характеристики · максимум уровня')}</small>
+        <div className="hero-numbers">{i18nText([['Здоровье',d?.hp??stats?.hp],['Атака',d?.atk??stats?.atk],['Защита',d?.defense??stats?.def]].map(([label,value])=>
+          <div key={label}><small>{i18nText(label)}</small><strong>{i18nText(value?.toLocaleString(numberLocale()))}</strong></div>))}</div></section>)}
+      </div>
     </section>)}
+    {i18nText(g.hero&&<div className="profile-shortcuts" aria-label={i18nText('Что сделать с героем')}>
+      <button onClick={()=>selectTab('Сеты')}><span className="step-number">1</span><span><b>{i18nText('Подобрать сборку')}</b><small>{i18nText('Сравнить оружие и сеты')}</small></span><span aria-hidden="true">→</span></button>
+      <button onClick={()=>selectTab('Отряды')}><span className="step-number">2</span><span><b>{i18nText('Выбрать команду')}</b><small>{i18nText('Напарники и их экипировка')}</small></span><span aria-hidden="true">→</span></button>
+      <button onClick={()=>selectTab('Гайд')}><span className="step-number">?</span><span><b>{i18nText('Разобраться в герое')}</b><small>{i18nText('Как играть и что прокачивать')}</small></span><span aria-hidden="true">→</span></button>
+    </div>)}
     {i18nText(!g.hero&&g.description&&<><h3>{i18nText(g.shape?'Установка':'Основной эффект')}</h3><p>{i18nText(ru(g.description))}</p></>)}
     </div>
     {i18nText(g.hero&&<section hidden={tab!=='Гайд'}>

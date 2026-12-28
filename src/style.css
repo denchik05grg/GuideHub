@@ -541,6 +541,42 @@ dialog{width:min(630px,93vw)}
 .wiki-card .wiki-card-copy p{font-size:.72rem;line-height:1.4;margin:0;display:block;-webkit-line-clamp:unset;overflow-wrap:anywhere}
 .wiki-card .mark{top:8px;right:8px;width:32px;height:32px;border-radius:8px;background:#090d1cba;color:#e0dfed;display:grid;place-items:center}
 .wiki-card .mark[aria-pressed=true]{color:var(--accent)}
+.hero-page.hero-profile{max-width:none;margin:0;padding:0}
+.hero-profile-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.hero-profile-top .previous{color:var(--muted);font-size:.82rem}
+.hero-profile-top .soft{font-size:.76rem;padding:9px 12px}
+.hero-profile-top [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.hero-profile-banner{display:grid;grid-template-columns:180px minmax(0,1fr);gap:28px;align-items:center;padding:24px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(120deg,var(--tint),transparent 65%),var(--panel);margin-bottom:18px}
+.hero-profile-art{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--field);border:1px solid var(--edge);--rarity:#b497ed}
+.hero-profile-art[data-rank='5★'],.hero-profile-art[data-rank=S]{--rarity:#e9bf65}
+.hero-profile-art img{display:block;width:100%;height:100%;object-fit:cover}
+.hero-profile-art>span{position:absolute;bottom:9px;left:9px;background:#090d1cdb;color:var(--rarity);font-size:.8rem;font-weight:750;padding:4px 8px;border-radius:6px}
+.hero-profile-name h1{font-size:2.8rem;line-height:1.15;margin:8px 0 16px;overflow-wrap:anywhere}
+.hero-profile-meta{display:flex;flex-wrap:wrap;gap:12px 24px;margin-bottom:18px}
+.hero-profile-meta>div{min-width:100px;max-width:100%}
+.hero-profile-meta small{display:block;font-size:.68rem;letter-spacing:.04em;margin-bottom:3px}
+.hero-profile-meta b{font-size:.86rem;overflow-wrap:anywhere}
+.hero-profile-actions{gap:9px;flex-wrap:wrap}
+.hero-profile-actions button,.hero-profile-actions .saved-chip{font-size:.78rem;padding:10px 13px}
+.hero-profile-actions>small{font-size:.7rem}
+.hero-profile .spec>.profile-nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;border:1px solid var(--edge);border-radius:12px;padding:7px;margin-bottom:18px;top:8px;overflow:visible}
+.hero-profile .spec>.profile-nav button{min-width:0;min-height:46px;white-space:normal;padding:8px 6px;line-height:1.35;font-size:.76rem;border:1px solid transparent}
+.hero-profile .spec>.profile-nav button[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.hero-overview-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.hero-profile .hero-about-panel,.hero-profile .hero-stats-panel,.hero-profile .spec>section:not([hidden]){padding:22px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);min-width:0}
+.hero-profile .hero-about-panel h2,.hero-profile .hero-stats-panel h2{font:750 1.1rem 'Manrope Variable',sans-serif;margin:0 0 12px}
+.hero-profile .hero-about-panel>p{font-size:.87rem;line-height:1.8;margin:0}
+.hero-profile .hero-stats-panel>small{font-size:.72rem;display:block}
+.hero-profile .hero-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.hero-profile .hero-numbers>div{padding:12px 10px;min-width:0;border-radius:10px}
+.hero-profile .hero-numbers small{font-size:.7rem}
+.hero-profile .hero-numbers strong{font-size:1.35rem;display:block;margin-top:4px;color:var(--ink);overflow-wrap:anywhere}
+.hero-profile .hero-history{margin-top:18px;padding-top:14px;border-top:1px solid var(--edge);font-size:.84rem}
+.hero-profile .hero-history summary{font-weight:700}
+.hero-profile .profile-shortcuts{margin:18px 0 24px}
+.hero-profile .credit{font-size:.74rem;padding-top:16px;border-top:1px solid var(--edge)}
+@media(max-width:1100px){.hero-profile .spec>.profile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-overview-layout{grid-template-columns:1fr}}
+@media(max-width:680px){.hero-profile-banner{grid-template-columns:108px minmax(0,1fr);padding:16px;gap:16px}.hero-profile-art{grid-column:1;grid-row:1}.hero-profile-copy{display:contents}.hero-profile-name{grid-column:2;grid-row:1}.hero-profile-name .kicker{font-size:.6rem}.hero-profile-name h1{font-size:1.9rem;margin:8px 0 0}.hero-profile-meta,.hero-profile-actions{grid-column:1/-1;margin:0}.hero-profile-meta{gap:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.hero-profile-meta>div{min-width:0}.hero-profile-meta b{font-size:.74rem;line-height:1.4;display:block}.hero-profile-top{gap:8px}.hero-profile-top .soft{font-size:.69rem;padding:8px}.hero-profile-top .previous{font-size:.75rem}.hero-profile .spec>.profile-nav{top:73px;gap:3px;padding:5px}.hero-profile .spec>.profile-nav button{font-size:.69rem;padding:7px 3px;min-height:48px}.hero-profile .hero-about-panel,.hero-profile .hero-stats-panel,.hero-profile .spec>section:not([hidden]){padding:16px}.hero-profile .hero-numbers strong{font-size:1.15rem}.hero-profile .profile-shortcuts{grid-template-columns:1fr}}
 @media(max-width:680px){.wiki-header{padding:18px;align-items:flex-start;flex-direction:column;gap:14px}.wiki-header h1{font-size:2rem}.wiki-header-art{width:85%}.wiki-header p{font-size:.8rem}.wiki-filter-panel{padding:14px}.wiki-search-row{align-items:stretch;flex-direction:column;gap:8px}.wiki-search-row .search{width:100%}.wiki-search-row>button{align-self:flex-end}.wiki-filter-row{grid-template-columns:1fr;gap:5px;margin:12px 0}.wiki-filter-row>span{padding:0}.wiki-chip{font-size:.72rem;padding:6px 9px}.wiki-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wiki-card-copy{padding:10px}.wiki-card .mark{width:36px;height:36px}}
 .saved-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:8px;background:var(--tint);color:var(--accent);font-size:.8rem;font-weight:750}
 .hero-page .hero-banner{min-height:0;padding:20px}

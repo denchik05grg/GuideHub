@@ -14,7 +14,7 @@ import '@fontsource/cormorant-garamond/latin-600.css'
 import '@fontsource/cormorant-garamond/cyrillic-600.css'
 import './style.css'
 import {LibraryFilters,Details,Shape,initial,matches,guideRank,guideIdentity} from './NteLibrary'
-import {bonuses,compatible,findEsper} from './nte'
+import {bonuses,compatible,findEsper,arcLabel} from './nte'
 import {catalog,games,type Game,type Theme,type Guide,names,roster} from './catalog'
 import {empty,profileSchema,type Profile,type Editor} from './model'
 import {Account,Lab,Teams,Development} from './Tools'
@@ -37,7 +37,8 @@ function save(key:string,value:string) { try{localStorage.setItem('gh.'+key,valu
 const compact=window.matchMedia('(max-width: 900px)')
 registerNames(Object.fromEntries(Object.entries(names).map(([ru,en])=>[en,ru])))
 registerNames({'Weapons & sets':'Оружие и сеты','Choose a card to open its stats and description.':'Выбери карточку, чтобы открыть характеристики и описание.',
-  'Catalog filters':'Фильтры каталога','Reset filters':'Сбросить фильтры','Rarity':'Редкость','Items':'Предметы','Attribute':'Атрибут','Role':'Роль','Identity':'Класс'})
+  'Catalog filters':'Фильтры каталога','Reset filters':'Сбросить фильтры','Rarity':'Редкость','Items':'Предметы','Attribute':'Атрибут','Role':'Роль','Identity':'Класс',
+  'Stats':'Характеристики','Saved to favorites':'В избранном','Add to favorites':'В избранное'})
 function App(){
   const language=useSyncExternalStore(subscribeLanguage,getLanguage)
   useEffect(()=>{document.documentElement.lang=language;document.title=language==='en'?'GuideHub · Guide library':'GuideHub · Гайдотека'},[language])
@@ -182,20 +183,27 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
   const gallery=category==='Персонажи'||category==='Снаряжение'
   const ranks=gallery?[...new Set(shown.map(guideRank))].sort((a,b)=>{const order=['5★','4★','3★','2★','1★','S','A','B','C',''];return order.indexOf(a)-order.indexOf(b)}):['']
   const heading=category==='Снаряжение'?facets.kind||'Оружие и сеты':category
+  const profileData=page?.esper??page?.detective
   return <>
-    {i18nText(page?<article className="card hero-page">
-      <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>{i18nText("Все персонажи")}</button>
-      <div className="row profile-head hero-banner">
-        <img className="portrait" src={import.meta.env.BASE_URL+'art/'+page.art+'.webp'} alt=""/>
-        <div><span className="kicker">{i18nText(info.title)} · {i18nText(info.version)}</span><h1>{i18nText(ru(page.title))}</h1></div>
+    {i18nText(page?<article className="hero-page hero-profile">
+      <div className="hero-profile-top">
+        <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>{i18nText('Все персонажи')}</button>
+        <button className="soft" aria-pressed={p.favorites.includes(page.path)} aria-label={i18nText('В избранное · '+ru(page.title))} onClick={()=>patch({favorites:p.favorites.includes(page.path)?p.favorites.filter(path=>path!==page.path):[...p.favorites,page.path]})}><Bookmark size={16} fill={p.favorites.includes(page.path)?'currentColor':'none'}/>{i18nText(p.favorites.includes(page.path)?'В избранном':'В избранное')}</button>
       </div>
-      <div className="actions">
+      <header className="hero-profile-banner">
+        <div className="hero-profile-art" data-rank={guideRank(page)}><img src={import.meta.env.BASE_URL+'art/'+page.art+'.webp'} alt=""/><span>{guideRank(page)}</span></div>
+        <div className="hero-profile-copy">
+        <div className="hero-profile-name"><span className="kicker">{info.title} · {info.version}</span><h1>{i18nText(ru(page.title))}</h1></div>
+        {profileData&&<div className="hero-profile-meta">{[['Роль',page.detective?.style??profileData.role],['Атрибут',ru(profileData.element)],[page.esper?'Тип дуги':'Класс мотива',page.esper?arcLabel(page.esper.arc):ru(page.detective!.job)]].map(([label,value])=><div key={label}><small>{i18nText(label)}</small><b>{i18nText(value)}</b></div>)}</div>}
+      <div className="actions hero-profile-actions">
         {i18nText(p.heroes.some(h=>h.name===page.hero)?<>
           <span className="saved-chip"><Check size={15}/>{i18nText("В моих персонажах")}</span>
           <button className="soft" onClick={()=>toHero(page.hero!,'Аккаунт')}>{i18nText("Мои характеристики")}</button>
           <button className="soft" onClick={()=>toHero(page.hero!,'Команды')}>{i18nText("Команда из моих героев")}</button></>:
           <><button className="primary" onClick={()=>patch({heroes:[...p.heroes,{name:page.hero!,level:1,copies:0,role:roster[game][page.hero!]}]})}><Plus size={16}/>{i18nText("У меня есть этот герой")}</button><small>{i18nText("Добавить в свой список. Вход не нужен.")}</small></>)}
       </div>
+        </div>
+      </header>
       <Details key={game+page.path} game={game} guide={page} p={p} patch={patch} view={view} account={()=>toHero(page.hero!,'Аккаунт')}/>
       {i18nText(page.esper&&<a href={'https://www.ntebuild.com/'+page.path} target="_blank" rel="noreferrer">{i18nText("Профиль на NTE Build")}</a>)}
       <small className="credit">{i18nText(game==='nte'?'Prydwen · NTE Build':<a href="https://tooltip.gg/ru/silver-palace/motives/" target="_blank" rel="noreferrer">{i18nText("Мотивы · Tooltip.gg")}</a>)} · {i18nText(info.version)}</small>
