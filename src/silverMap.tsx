@@ -8,7 +8,7 @@ export const silverMapRevision='dcf0e7e87e89793ce8ba7c2fa4d2e11be8b2d69c'
 export const silverMapSource='https://github.com/Mercynuonuo/gucia-library-map/tree/'+silverMapRevision
 export const silverBackdropUrl='https://raw.githubusercontent.com/Mercynuonuo/gucia-library-map/'+silverMapRevision+'/assets/map.webp'
 registerNames(Object.fromEntries([...data.regions,...Object.values(data.types),...data.floors].map(p=>[p.english,p.name])))
-registerNames({'Silvernia · district schematic':'Сильверния · схема районов'})
+registerNames({'Silvernia · district schematic':'Сильверния · схема районов','Silvernia':'Сильверния'})
 const normalized=z.number().finite().min(0).max(1)
 const sourceSchema=z.object({revision:z.literal(silverMapRevision),width:z.literal(6144),height:z.literal(4096),notice:z.string().max(2000),
   regions:z.array(z.object({id:z.string().min(1).max(100),name:z.string().min(1).max(120),points:z.array(z.tuple([normalized,normalized])).min(3).max(500)})).min(1).max(64),

@@ -74,6 +74,12 @@ registerNames({
   'This is a district schematic, not a street map.':'Это схема районов, а не карта улиц.',
   'Search results across all districts and layers':'Результаты поиска по всем районам и слоям',
   'Object type and Hide found filters still apply.':'Фильтры типов и скрытие найденного учитываются.',
+  'Open Silver Palace map':'Открыть карту Silver Palace',
+  'Loading map…':'Загружаем карту…',
+  'Map not loaded':'Карта не загружена',
+  'Map not loaded. Check your connection and retry.':'Карта не загружена. Проверь интернет и повтори загрузку.',
+  'Retry map download':'Повторить загрузку карты',
+  'The city map and floor plans download automatically and are saved on this device.':'Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.',
 })
 type View={x:number;y:number;width:number;height:number}
 
@@ -97,6 +103,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [selectedRegion,setRegion]=useState('')
   const [selectedLayer,setLayer]=useState('')
   const searchTarget=useRef<MapMarker|undefined>(undefined)
+  const backdropAttempts=useRef(new Set<string>())
   const floor=map?.base===silverMapId?map.floors?.find(f=>f.id===selectedLayer):undefined,layer=floor?.id??''
   const dimensions={width:floor?.width??map?.width??1000,height:floor?.height??map?.height??700}
   const backdropAvailable=!!map&&hasSilverBackdrop(map,layer),backdropShown=floor?!!floor.image&&floor.localBackdrop!==false:!!map?.localBackdrop
@@ -131,6 +138,14 @@ export function WorldMap({game,p,patch}:Editor){
   useEffect(()=>{
     if(map?.base===silverMapId&&!map.floors?.length)patch({worldMap:loadSilverMap(map)})
   },[map?.id,map?.floors?.length])
+  useEffect(()=>{
+    if(map?.base!==silverMapId)return
+    const key=map.id+':'+layer
+    if(backdropAvailable){backdropAttempts.current.delete(key);return}
+    if(busy||backdropAttempts.current.has(key))return
+    backdropAttempts.current.add(key)
+    void downloadSilverBackdrop()
+  },[map?.id,layer,backdropAvailable,busy])
   useEffect(()=>{
     const el=svg.current;if(!el)return
     const observer=new ResizeObserver(([entry])=>{const {width,height}=entry.contentRect;resizeCanvas(old=>old.width===width&&old.height===height?old:{width,height})})
@@ -213,7 +228,7 @@ export function WorldMap({game,p,patch}:Editor){
   function openSilver(){
     if(busy)return
     if(map&&map.base!==silverMapId&&!confirm(t('Заменить текущую карту? Скачай её копию, чтобы сохранить точки.')))return
-    try{patch({worldMap:loadSilverMap(map)});setKinds(layer?[...markerKinds]:['chest']);setMessage('Схема Silver Palace загружена.')}
+    try{patch({worldMap:loadSilverMap(map)});setKinds(layer?[...markerKinds]:['chest']);setMessage('')}
     catch{setMessage('Не удалось загрузить карту. Попробуй ещё раз.')}
   }
   async function downloadSilverBackdrop(){
@@ -222,7 +237,7 @@ export function WorldMap({game,p,patch}:Editor){
     if(!url)return
     setBusy(true)
     try{
-      const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+      const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)})
       if(!response.ok||Number(response.headers.get('content-length'))>8*1024*1024)throw new Error('Не удалось загрузить карту. Попробуй ещё раз.')
       const blob=await response.blob()
       if(blob.size>8*1024*1024)throw new Error('Выбери PNG, JPEG или WebP размером до 8 МБ.')
@@ -321,18 +336,18 @@ export function WorldMap({game,p,patch}:Editor){
     <div className="title"><div><h1>{t('Карта мира')}</h1><p>{t('Своя карта, точки и прогресс исследования')}</p></div></div>
     <div className="actions world-map-tools">
       {game==='nte'&&<button className="primary" disabled={busy} onClick={()=>void openNte()}>{t(map?.base?'Обновить базу точек':'Открыть карту Этеро')}</button>}
-      {game==='silver'&&<button className="primary" disabled={busy} onClick={openSilver}>{t(map?.base===silverMapId?'Обновить базу точек':'Открыть схему Silver Palace')}</button>}
+      {game==='silver'&&<button className="primary" disabled={busy} onClick={openSilver}>{t(map?.base===silverMapId?'Обновить базу точек':'Открыть карту Silver Palace')}</button>}
       <label className="soft world-map-upload"><Upload size={16}/>{map?.base===silverMapId?`${t('Добавить подложку')} (${dimensions.width} × ${dimensions.height})`:t('Загрузить изображение карты')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void image(e.target.files?.[0]);e.target.value=''}}/></label>
       {map&&backdropAvailable&&<button type="button" className="soft" onClick={()=>patch({worldMap:floor?{...map,floors:map.floors?.map(f=>f.id===layer?{...f,localBackdrop:!backdropShown}:f)}:{...map,localBackdrop:!backdropShown}})}>{t(backdropShown?'Показать схему':'Показать мою подложку')}</button>}
-      {map?.base===silverMapId&&!backdropAvailable&&<button type="button" className="soft" disabled={busy} onClick={()=>void downloadSilverBackdrop()}><Download size={16}/>{t(floor?'Загрузить план этажа на устройство':'Загрузить подложку на устройство')}</button>}
+      {map?.base===silverMapId&&!backdropAvailable&&<button type="button" className="soft" disabled={busy} onClick={()=>void downloadSilverBackdrop()}><Download size={16}/>{t(busy?'Загружаем карту…':'Повторить загрузку карты')}</button>}
       <label className="soft world-map-upload"><Upload size={16}/>{t('Импорт карты / прогресса')}<input type="file" accept="application/json,.json" disabled={busy} onChange={e=>{void importFile(e.target.files?.[0]);e.target.value=''}}/></label>
       {map&&<><button className="soft" disabled={busy} onClick={()=>download(exportMap(game,map),'GuideHub-'+game+'-map.json')}><Download size={16}/>{t('Скачать карту')}</button>
       <button className="soft" disabled={busy} onClick={()=>download(exportMapProgress(game,map),'GuideHub-'+game+'-progress.json')}>{t('Скачать прогресс')}</button></>}
     </div>
     {message&&<p role="status">{t(message)}</p>}
-    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Открыть схему Silver Palace')}</h2><p>{t('Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p></div>:<>
+    {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Открыть карту Silver Palace')}</h2><p>{t(game==='silver'?'Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.':'Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p></div>:<>
       {map.base==='nte-hethereau-2026-06'&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
-      {map.base===silverMapId&&<p className="world-map-note">{!backdropShown&&t(floor?backdropAvailable?'План этажа скрыт. Включи подложку, чтобы видеть помещения.':'План этажа не загружен. Точки показаны в его координатах; загрузи план, чтобы видеть помещения.':'Это схема районов, а не карта улиц.')} {t('Предварительные точки источника исключены. Поверхность и подземные уровни считаются отдельно.')} {!floor&&t('Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.')} {t('Названия мест — рабочий перевод.')} {!backdropAvailable&&t('Изображение загружается напрямую с GitHub и сохраняется в этом браузере.')}</p>}
+      {map.base===silverMapId&&<p className="world-map-note">{!backdropShown&&t(!backdropAvailable?busy?'Загружаем карту…':'Карта не загружена. Проверь интернет и повтори загрузку.':floor?'План этажа скрыт. Включи подложку, чтобы видеть помещения.':'Это схема районов, а не карта улиц.')} {t('Предварительные точки источника исключены. Поверхность и подземные уровни считаются отдельно.')} {!floor&&t('Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.')} {t('Названия мест — рабочий перевод.')} {!backdropAvailable&&t('Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.')}</p>}
       <div className="world-map-filters">
         {map.base===silverMapId&&<label>{t('Слой')}<select aria-label={t('Слой')} className="map-layer-select" value={layer} onChange={e=>{setLayer(e.target.value);setKinds(e.target.value?[...markerKinds]:['chest'])}}><option value="">{t('Поверхность')}</option>{map.floors?.map(f=><option key={f.id} value={f.id}>{t(f.name)}</option>)}</select></label>}
         <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
@@ -342,12 +357,12 @@ export function WorldMap({game,p,patch}:Editor){
         <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
         {photoGuides&&<label><input type="checkbox" checked={withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
-      <div className="world-map-summary"><b>{floor?t(floor.name):map.base?t(map.name):map.name}</b><span>{region&&<>{t(region)} · </>}{t('Найдено')}: {found} / {regionPins.length}</span></div>
+      <div className="world-map-summary"><b>{floor?t(floor.name):map.base===silverMapId?t('Сильверния'):map.base?t(map.name):map.name}</b><span>{region&&<>{t(region)} · </>}{t('Найдено')}: {found} / {regionPins.length}</span></div>
       {!!regions.length&&<details className="map-region-progress"><summary>{t('Прогресс по районам')}</summary><p className="world-map-note">{t('Прогресс считается по всем точкам GuideHub в районе и выбранном слое. Это не процент исследования в игре.')}</p><div className="map-region-grid">
         {regions.map(p=><button type="button" className="map-region-card" key={p.region} aria-pressed={region===p.region} onClick={()=>chooseRegion(p.region)}><b>{t(p.region)}</b><span>{t('Найдено')}: {p.found} / {p.total} · {p.percent}%</span><progress max={p.total} value={p.found} aria-label={t(p.region)}/></button>)}
       </div></details>}
       <div className="world-map-layout">
-        <div className="world-map-canvas" ref={canvas}>
+        <div className="world-map-canvas" ref={canvas} aria-busy={map.base===silverMapId&&!backdropAvailable&&busy}>
           <div className="world-map-controls">
             <button aria-label={t('Приблизить')} onClick={()=>zoom(.8)}><Plus size={19}/></button><button aria-label={t('Отдалить')} onClick={()=>zoom(1.25)}><Minus size={19}/></button>
             <button aria-label={t('Показать всю карту')} onClick={fit}><RotateCcw size={18}/></button>
@@ -357,8 +372,8 @@ export function WorldMap({game,p,patch}:Editor){
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             <MapIconDefinitions/>
-            {map.base==='nte-hethereau-2026-06'?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
-            {visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*dimensions.width} ${pin.y*dimensions.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
+            {map.base==='nte-hethereau-2026-06'?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :map.base===silverMapId&&!backdropAvailable?<SilverFloorBackground {...dimensions} name={busy?'Загружаем карту…':'Карта не загружена'} fontSize={radius*1.15}/>:floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
+            {(map.base!==silverMapId||backdropAvailable)&&visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*dimensions.width} ${pin.y*dimensions.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
               onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
               <title>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</title><MapMarkerGraphic pin={pin} radius={radius} selected={selected===pin.id}/>
             </g>)}
