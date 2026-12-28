@@ -16,34 +16,45 @@ import {arcLabel,arcTypes,bonuses,type ArcType} from './nte'
 import {catalog,itemKinds,roles,type Game,type Guide} from './catalog'
 import type {Profile,Editor} from './model'
 
-export const initial={role:'',element:'',arc:'',rank:'',kind:'',owned:false}
+export const initial={role:'',element:'',arc:'',rank:'',kind:'',identity:'',owned:false}
 type Filters=typeof initial
 const types=Object.keys(arcTypes) as ArcType[]
+export function guideRank(g:Guide){
+  if(g.esper||g.detective)return (g.esper??g.detective)!.rank
+  const stars=g.item?.meta.match(/★+/)?.[0]
+  return stars?stars.length+'★':g.kind==='Дуги'?g.text.match(/(?:^|·\s*)(S|A|B|C)(?:\s|·|$)/)?.[1]??'':''
+}
+export const guideIdentity=(g:Guide)=>g.detective?.job??(g.item?.kind==='motives'?g.item.meta.split(/\s/)[0]:'')
 
 export function matches(g:Guide,category:string,f:Filters,p:Profile){
   if(category==='Персонажи'){
     const e=g.esper??g.detective
     if(!e||f.owned&&!p.heroes.some(h=>h.name===e.name))return false
-    return (!f.role||e.role===f.role)&&(!f.element||e.element===f.element)&&(!f.arc||g.esper?.arc===f.arc)&&(!f.rank||e.rank===f.rank)
+    return (!f.role||e.role===f.role)&&(!f.element||e.element===f.element)&&(!f.arc||g.esper?.arc===f.arc)&&(!f.rank||e.rank===f.rank)&&(!f.identity||guideIdentity(g)===f.identity)
   }
-  return category!=='Снаряжение'||(!f.kind||g.kind===f.kind)&&(!f.arc||f.arc===g.type)
+  return category!=='Снаряжение'||(!f.kind||g.kind===f.kind)&&(!f.arc||f.arc===g.type)&&(!f.rank||guideRank(g)===f.rank)&&(!f.identity||guideIdentity(g)===f.identity)
 }
 export function LibraryFilters({game,category,f,change,count}:{game:Game;category:string;f:Filters;change:(f:Filters)=>void;count:number}){
   const heroes=category==='Персонажи'
   const nte=game==='nte'
   const elements=[...new Set(catalog[game].flatMap(g=>g.esper?[g.esper.element]:g.detective?[g.detective.element]:[]))].sort()
-  function select(k:Exclude<keyof Filters,'owned'>,label:string,options:readonly string[]){
-    return <select aria-label={i18nText(label)} value={f[k]} onChange={e=>change({...f,[k]:e.target.value,...(k==='kind'?{arc:''}:{})})}>
-      <option value="">{i18nText(label)}</option>
-      {i18nText(options.map(o=><option key={o} value={o}>{i18nText(k==='arc'?arcLabel(o as ArcType):ru(o))}</option>))}
-    </select>
+  const entries=catalog[game].filter(g=>g.category===category&&(!f.kind||g.kind===f.kind))
+  const ranks=[...new Set(entries.map(guideRank).filter(Boolean))].sort((a,b)=>'5★4★3★2★1★SABC'.indexOf(a)-'5★4★3★2★1★SABC'.indexOf(b))
+  const identities=[...new Set(entries.map(guideIdentity).filter(Boolean))].sort()
+  function chips(k:Exclude<keyof Filters,'owned'>,label:string,options:readonly string[]){
+    if(!options.length)return null
+    return <div className="wiki-filter-row" role="group" aria-label={i18nText(label)}><span>{i18nText(label)}</span><div>
+      {['',...options].map(o=><button type="button" key={o} className="wiki-chip" aria-pressed={f[k]===o} data-rank={k==='rank'?o:undefined} onClick={()=>change({...f,[k]:o,...(k==='kind'?{arc:'',rank:'',identity:''}:{})})}>{i18nText(o?k==='arc'?arcLabel(o as ArcType):ru(o):'Все')}</button>)}
+    </div></div>
   }
-  return <div className="facets">
-    {i18nText(heroes&&<>{i18nText(select('role','Все роли',nte?roles.filter(r=>r!=='Пробитие'):roles))}{i18nText(select('rank','Все ранги',nte?['S','A']:['5★','4★']))}{i18nText(select('element','Все атрибуты',elements))}</>)}
-    {i18nText(category==='Снаряжение'&&select('kind','Все предметы',nte?['Дуги','Сеты','Модули']:Object.values(itemKinds)))}
-    {i18nText(nte&&(heroes||category==='Снаряжение'&&(!f.kind||f.kind==='Дуги'))&&select('arc','Тип дуги',types))}
-    {i18nText(heroes&&<button className="soft" aria-pressed={f.owned} onClick={()=>change({...f,owned:!f.owned})}>{i18nText("Есть у меня")}</button>)}
-    <small>{i18nText("Найдено · ")}{i18nText(count)}</small>
+  return <div className="wiki-facets">
+    {category==='Снаряжение'&&chips('kind','Предметы',nte?['Дуги','Сеты','Модули']:Object.values(itemKinds))}
+    {(heroes||category==='Снаряжение')&&chips('rank','Редкость',ranks)}
+    {heroes&&chips('element','Атрибут',elements)}
+    {heroes&&chips('role','Роль',nte?roles.filter(r=>r!=='Пробитие'):roles)}
+    {!nte&&(heroes||category==='Снаряжение')&&chips('identity','Класс',identities)}
+    {nte&&(heroes||category==='Снаряжение'&&(!f.kind||f.kind==='Дуги'))&&chips('arc','Тип дуги',types)}
+    <div className="wiki-filter-footer">{heroes&&<button type="button" className="wiki-chip" aria-pressed={f.owned} onClick={()=>change({...f,owned:!f.owned})}>{i18nText('Есть у меня')}</button>}<small aria-live="polite">{i18nText('Найдено: ')}{count}</small></div>
   </div>
 }
 

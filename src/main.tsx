@@ -13,7 +13,7 @@ import '@fontsource-variable/manrope'
 import '@fontsource/cormorant-garamond/latin-600.css'
 import '@fontsource/cormorant-garamond/cyrillic-600.css'
 import './style.css'
-import {LibraryFilters,Details,Shape,initial,matches} from './NteLibrary'
+import {LibraryFilters,Details,Shape,initial,matches,guideRank,guideIdentity} from './NteLibrary'
 import {bonuses,compatible,findEsper} from './nte'
 import {catalog,games,type Game,type Theme,type Guide,names,roster} from './catalog'
 import {empty,profileSchema,type Profile,type Editor} from './model'
@@ -36,6 +36,8 @@ function save(key:string,value:string) { try{localStorage.setItem('gh.'+key,valu
 
 const compact=window.matchMedia('(max-width: 900px)')
 registerNames(Object.fromEntries(Object.entries(names).map(([ru,en])=>[en,ru])))
+registerNames({'Weapons & sets':'Оружие и сеты','Choose a card to open its stats and description.':'Выбери карточку, чтобы открыть характеристики и описание.',
+  'Catalog filters':'Фильтры каталога','Reset filters':'Сбросить фильтры','Rarity':'Редкость','Items':'Предметы','Attribute':'Атрибут','Role':'Роль','Identity':'Класс'})
 function App(){
   const language=useSyncExternalStore(subscribeLanguage,getLanguage)
   useEffect(()=>{document.documentElement.lang=language;document.title=language==='en'?'GuideHub · Guide library':'GuideHub · Гайдотека'},[language])
@@ -177,6 +179,9 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
     [g.title,ru(g.title),ru(g.text),ru(g.esper?.weapon??''),ru(g.esper?.element??g.detective?.element??''),g.text,g.hero && names[g.hero],g.category,g.description,g.skills?.join(' '),g.item?.parts.join(' '),g.kind,g.esper?.weapon,g.esper?.sets.join(' '),g.esper?.sets.map(ru).join(' '),g.detective?.implements.map(ru).join(' '),g.set&&bonuses[g.title][0]]
     .join(' ').toLowerCase().replaceAll('ё','е').includes(needle))
   const favorites=catalog[game].filter(g=>p.favorites.includes(g.path)).length
+  const gallery=category==='Персонажи'||category==='Снаряжение'
+  const ranks=gallery?[...new Set(shown.map(guideRank))].sort((a,b)=>{const order=['5★','4★','3★','2★','1★','S','A','B','C',''];return order.indexOf(a)-order.indexOf(b)}):['']
+  const heading=category==='Снаряжение'?facets.kind||'Оружие и сеты':category
   return <>
     {i18nText(page?<article className="card hero-page">
       <button className="previous" onClick={()=>{location.hash=''}}><ArrowLeft size={17}/>{i18nText("Все персонажи")}</button>
@@ -195,28 +200,33 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
       {i18nText(page.esper&&<a href={'https://www.ntebuild.com/'+page.path} target="_blank" rel="noreferrer">{i18nText("Профиль на NTE Build")}</a>)}
       <small className="credit">{i18nText(game==='nte'?'Prydwen · NTE Build':<a href="https://tooltip.gg/ru/silver-palace/motives/" target="_blank" rel="noreferrer">{i18nText("Мотивы · Tooltip.gg")}</a>)} · {i18nText(info.version)}</small>
     </article>:<>
-    <div className="hero">
-      {i18nText(theme==='game'&&<img className="version-art" alt="" src={import.meta.env.BASE_URL+'art/'+game+'-'+info.version+'.jpg'}/>)}
-      <div className="intro"><div className="kicker"><i/> {i18nText(" Гайдотека · ")}{i18nText(info.version)}</div>
-        <h1>{i18nText(info.title)}</h1>
-        <p>{i18nText("Выбери героя — его сборки, оружие и команды уже внутри.")}</p>
-        <label className="search"><Search size={20}/><input type="search" aria-label={i18nText("Поиск по гайдам")} value={query} placeholder={i18nText("Имя героя или название предмета")} onChange={e=>search(e.target.value)}/></label>
-      </div>
-    </div>
-    <section className="getting-started">
-      <div><span className="kicker">{i18nText(p.heroes.length?'Твой аккаунт':'С чего начать')}</span><h2>{i18nText(p.heroes.length?'Продолжим сборку?':'Найди своего героя')}</h2><p>{i18nText(p.heroes.length?'В твоём списке '+p.heroes.length+' героев. Настрой их экипировку или подбери команду.':'Открой карточку ниже, чтобы посмотреть сборки. Для подбора под свой аккаунт добавь героев, которые у тебя есть.')}</p></div>
-      <div className="actions"><button className="primary" onClick={()=>{if(p.heroes.length)toHero('','Аккаунт');else{filter('Персонажи');only(false);search('');reset();requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}))}}}>{i18nText(p.heroes.length?'Мои персонажи':'Выбрать героя')}<ChevronRight size={17}/></button><button className="soft" onClick={()=>toHero('',p.heroes.length?'Команды':'Аккаунт')}>{i18nText(p.heroes.length?'Подобрать команду':'Добавить моих героев')}</button></div>
+    <section className="wiki-header">
+      {theme==='game'&&<img className="wiki-header-art" alt="" src={import.meta.env.BASE_URL+'art/'+game+'-'+info.version+'.jpg'}/>}
+      <div><span className="kicker">{info.title} · {info.version}</span><h1>{i18nText(fav?'Избранное':heading)}</h1><p>{i18nText(category==='Персонажи'?'Выбери героя — его сборки, оружие и команды уже внутри.':'Выбери карточку, чтобы открыть характеристики и описание.')}</p></div>
+      <button className="soft" onClick={()=>toHero('','Аккаунт')}><CircleUserRound size={17}/>{i18nText(p.heroes.length?'Мои персонажи':'Добавить моих героев')}</button>
     </section>
     <div className="filters">
-      <div className="scroll">{i18nText(['Персонажи','Готовые команды','Снаряжение','Все'].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{filter(c);search('');reset()}}>{i18nText(c)}</button>))}</div>
+      <div className="scroll">{i18nText(['Персонажи','Готовые команды','Снаряжение','Все'].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{filter(c);search('');reset();if(c==='Снаряжение')change({...initial,kind:game==='silver'?'Мотивы':'Дуги'})}}>{i18nText(c==='Снаряжение'?'Оружие и сеты':c)}</button>))}</div>
       <button className="fav" aria-pressed={fav} onClick={()=>{only(!fav);filter('Все');reset()}} aria-label={i18nText("Избранное")}><Bookmark size={17} fill={fav?'currentColor':'none'}/><span>{i18nText("Избранное")}</span> {i18nText(favorites)}</button>
     </div>
-    <details className="library-refinements"><summary>{i18nText("Уточнить поиск")}</summary><LibraryFilters game={game} category={category} f={facets} change={change} count={shown.length}/></details>
-    <div className="catalog-heading"><h2>{i18nText(fav?'Избранное':category)}</h2><small>{i18nText("Найдено: ")}{i18nText(shown.length)}</small></div>
-    <div className="grid" ref={resultsRef}>{i18nText(shown.slice(0,limit).map(g=>{
+    <section className="wiki-filter-panel" aria-label={i18nText('Фильтры каталога')}>
+      <div className="wiki-search-row"><label className="search"><Search size={18}/><input type="search" aria-label={i18nText('Поиск по гайдам')} value={query} placeholder={i18nText('Имя героя или название предмета')} onChange={e=>search(e.target.value)}/></label><button className="soft" disabled={!query&&!fav&&!Object.values(facets).some(Boolean)} onClick={()=>{search('');only(false);reset()}}><X size={14}/>{i18nText('Сбросить фильтры')}</button></div>
+      <LibraryFilters game={game} category={category} f={facets} change={change} count={shown.length}/>
+    </section>
+    <div className="wiki-results" ref={resultsRef}>{ranks.map(rank=>{const entries=gallery?shown.filter(g=>guideRank(g)===rank):shown.slice(0,limit);return <section className="wiki-rank-group" key={rank}>
+    {gallery&&<div className="wiki-rank-heading" data-rank={rank}><h2>{i18nText(rank||facets.kind||'Предметы')}</h2><span>{entries.length}</span></div>}
+    <div className={gallery?'wiki-grid':'grid'}>{i18nText(entries.map(g=>{
       const saved=p.favorites.includes(g.path)
-      return <article className="card guide" key={g.path}>
+      const subtitle=g.esper?g.esper.element+' · '+g.esper.role:g.detective?g.detective.element+' · '+g.detective.job:guideIdentity(g)||(g.type?g.text.split(' · ')[0]:g.kind||g.category)
+      return <article className={'card guide'+(gallery?' wiki-card':'')} key={g.path} data-rank={guideRank(g)}>
         <button className="guide-open" onClick={()=>view(g)}>
+          {gallery?<>
+            <div className={'wiki-art'+(g.hero?' wiki-portrait':g.kind==='Мотивы'?' wiki-motive':'')}>
+              {g.shape?<Shape shape={g.shape}/>:g.art?<img loading="lazy" decoding="async" alt="" src={import.meta.env.BASE_URL+'art/'+g.art+'.webp'}/>:<g.icon size={44}/>}
+              <span className="wiki-rarity">{guideRank(g)||g.kind}</span>
+            </div>
+            <div className="wiki-card-copy"><h2>{i18nText(ru(g.title))}</h2><p>{i18nText(ru(subtitle))}</p></div>
+          </>:<>
           <div className="row">
             {i18nText(g.shape?<Shape shape={g.shape}/>:g.art?<img className="portrait" alt="" src={import.meta.env.BASE_URL+'art/'+g.art+'.webp'}/>:<span className="badge"><g.icon size={22}/></span>)}
             <span className="topic">{i18nText(ru(g.esper?g.esper.rank+' · '+g.esper.element:g.detective?g.detective.rank+' · '+g.detective.element:g.kind||g.category))}</span>
@@ -224,11 +234,12 @@ function Library({game,p,patch,theme,toHero}:Editor&{theme:Theme;toHero:(hero:st
           <h2>{i18nText(ru(g.title))}</h2><p>{i18nText(ru(g.text))}</p>
           {i18nText(g.members&&<div className="squad">{i18nText(g.members.map(([name])=><img key={name} alt="" src={import.meta.env.BASE_URL+'art/'+catalog[game].find(h=>h.hero===name)?.art+'.webp'}/>))}</div>)}
           <div className="bottom">{i18nText(g.hero?'Открыть гайд и сборки':g.members?'Посмотреть состав':'Посмотреть эффекты')}<ChevronRight size={18}/></div>
+          </>}
         </button>
         <button className="mark" aria-label={i18nText('В избранное · '+ru(g.title))} aria-pressed={saved} onClick={()=>patch({favorites:saved?p.favorites.filter(x=>x!==g.path):[...p.favorites,g.path]})}><Bookmark size={19} fill={saved?'currentColor':'none'}/></button>
       </article>
-    }))}</div>
-    {i18nText(shown.length>limit&&<button className="soft more" onClick={()=>more(limit+24)}>{i18nText("Показать ещё · ")}{i18nText(shown.length-limit)}</button>)}
+    }))}</div></section>})}</div>
+    {i18nText(!gallery&&shown.length>limit&&<button className="soft more" onClick={()=>more(limit+24)}>{i18nText("Показать ещё · ")}{i18nText(shown.length-limit)}</button>)}
     {i18nText(!shown.length&&<div className="card"><h2>{i18nText(fav?'Нет подходящих избранных гайдов':'Ничего не найдено')}</h2><button className="primary" onClick={()=>{only(false);filter('Все');search('');reset()}}>{i18nText("Показать все")}</button></div>)}
     </>)}
     <dialog aria-label={i18nText(selected&&ru(selected.title))} ref={modal} onClose={()=>push([])} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
