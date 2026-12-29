@@ -748,3 +748,11 @@ dialog{width:min(630px,93vw)}
 .gather-controls button{min-height:40px;overflow-wrap:anywhere;max-width:100%;padding:7px 10px}
 .gather-controls .primary{margin-left:auto}
 .gather-controls b{padding:0 5px}
+.gather-picker{flex:1 1 100%;min-width:0}
+.gather-picker summary{cursor:pointer;font-weight:700;line-height:1.6}
+.gather-picker summary svg{vertical-align:middle;margin-right:6px}
+.gather-picker>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;margin-top:12px}
+.gather-picker button{display:grid;grid-template-columns:auto 1fr auto;gap:9px;padding:10px;text-align:left;border:1px solid var(--edge);border-radius:10px;background:var(--field);font-size:.83rem;min-height:50px}
+.gather-picker button span{overflow-wrap:anywhere}
+.gather-picker button small{font-variant-numeric:tabular-nums}
+.gather-picker button:is(:hover,[aria-pressed=true]){border-color:var(--accent);background:var(--tint)}

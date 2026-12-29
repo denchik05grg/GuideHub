@@ -356,6 +356,7 @@ export function WorldMap({game,p,patch}:Editor){
   }
   const byId=new Map(route?regionPins.map(pin=>[pin.id,pin] as const):[])
   const stops=(route?.ids??[]).map(id=>byId.get(id)).filter((pin):pin is MapMarker=>!!pin&&!pin.found&&gatheringGroup(pin)===route?.group)
+  const routePin=route?groups.get(route.group)?.[0]:undefined
   const current=stops[0]
   const startRoute=(key:string,origin?:MapMarker)=>{
     const pins=groups.get(key)??[]
@@ -403,10 +404,23 @@ export function WorldMap({game,p,patch}:Editor){
         {photoGuides&&<label><input type="checkbox" disabled={!!route} checked={!route&&withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
       {(game==='nte'||groups.size>0)&&<div className="gather-route">
-        <label>{t('Маршрут сбора')}<select disabled={map.base===silverMapId&&!backdropAvailable} value={route?.group??''} onChange={e=>startRoute(e.target.value,marker)}>
-          <option value="">{t('Выбери диковинку')}</option>
-          {[...groups].map(([key,pins])=><option key={key} value={key}>{t(gatheringTitle(pins[0])||markerLabels[pins[0].kind])} · {pins.filter(pin=>!pin.found).length}/{pins.length}</option>)}
-        </select></label>
+        <details className="gather-picker">
+          <summary>{t('Маршрут сбора')} · {routePin
+            ?<><MapObjectIcon name={markerSymbol(routePin)}/>{t(gatheringTitle(routePin)||markerLabels[routePin.kind])}</>
+            :t('Выбери диковинку')}</summary>
+          <div>{[...groups].map(([key,pins])=>{
+            const first=pins[0],remaining=pins.filter(pin=>!pin.found).length
+            return <button type="button" key={key} disabled={!remaining||map.base===silverMapId&&!backdropAvailable}
+              aria-pressed={route?.group===key} onClick={event=>{
+                event.currentTarget.closest('details')!.open=false
+                startRoute(key,marker)
+              }}>
+              <MapObjectIcon name={markerSymbol(first)} size={22}/>
+              <span>{t(gatheringTitle(first)||markerLabels[first.kind])}</span>
+              <small>{remaining}/{pins.length}</small>
+            </button>
+          })}</div>
+        </details>
         {marker&&gatheringGroup(marker)&&!marker.found&&<button className="soft" onClick={()=>startRoute(gatheringGroup(marker),marker)}>{t('Начать отсюда')}</button>}
         {current&&<button className="soft" onClick={()=>fitPins(stops)}>{t('Показать маршрут')}</button>}
         {route&&<button className="soft" onClick={()=>startRoute('')}>{t('Закончить маршрут')}</button>}
