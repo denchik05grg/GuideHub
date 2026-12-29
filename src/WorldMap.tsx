@@ -3,11 +3,19 @@ import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,mapLayerMarkers,nearestUnfoundMarkers,type MapMarker} from './mapData'
+import {gatheringGroup,gatheringPath} from './gatheringPath'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 import {MapPointGuide,hasChestGuide} from './MapPointGuide'
 import {loadSilverMap,silverMapId,silverMapSource,silverBackdropForLayer,SilverMapBackground,SilverFloorBackground,hasSilverBackdrop} from './silverMap'
 
+registerNames({
+  'Collection route':'Маршрут сбора','Choose a collectible':'Выбери диковинку','Start here':'Начать отсюда',
+  'Show route':'Показать маршрут','Collected → next':'Собрано → дальше','Skip point':'Пропустить точку',
+  'Finish route':'Закончить маршрут','Route complete':'Маршрут пройден','Remaining':'Осталось',
+  'Select a district and a resource. The line connects points directly, ignoring roads and obstacles.':'Выбери район и ресурс. Линия соединяет точки по прямой без учёта дорог и препятствий.',
+  'Add markers of type Resource with the same name to create another route.':'Чтобы добавить свой маршрут, поставь точки типа «Ресурс» с одинаковым названием.',
+})
 registerNames({
   'World map':'Карта мира','Your map, markers and exploration progress':'Своя карта, точки и прогресс исследования',
   'Chest':'Сундук','Teleporter':'Телепорт','Resource':'Ресурс','Boss':'Босс','Note':'Заметка',
@@ -100,6 +108,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [kinds,setKinds]=useState<string[]>(()=>p.worldMap?.base===silverMapId?['chest']:[...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const [canvasSize,resizeCanvas]=useState({width:0,height:0})
   const [withPhoto,filterPhoto]=useState(false)
+  const [route,setRoute]=useState<{group:string;ids:string[]}>()
   const [selectedRegion,setRegion]=useState('')
   const [selectedLayer,setLayer]=useState('')
   const searchTarget=useRef<MapMarker|undefined>(undefined)
@@ -132,6 +141,7 @@ export function WorldMap({game,p,patch}:Editor){
     fit()
     const target=searchTarget.current;searchTarget.current=undefined
     if(target&&(target.layer??'')===layer)focusMarker(target);else select('')
+    setRoute(undefined)
     setAdding(false);setRegion('')
   },[map?.id,layer,dimensions.width,dimensions.height])
   useEffect(()=>{setLayer('')},[map?.id])
@@ -250,9 +260,9 @@ export function WorldMap({game,p,patch}:Editor){
     const data=new FormData(form),title=String(data.get('title')).trim(),original=marker?.title??''
     return {title:title===(map?.base?t(original):original).trim()?original:title,kind:data.get('kind') as MapMarker['kind'],note:String(data.get('note')).trim()}
   }
-  function focusMarker(pin:MapMarker){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,dimensions.width/4),height=old.height*width/old.width;return {x:pin.x*dimensions.width-width/2,y:pin.y*dimensions.height-height/2,width,height}})}
+  function focusMarker(pin:MapMarker,zoomFactor=4){select(pin.id);if(map)setView(old=>{const width=Math.min(old.width,dimensions.width/zoomFactor),height=old.height*width/old.width;return {x:pin.x*dimensions.width-width/2,y:pin.y*dimensions.height-height/2,width,height}})}
   function openSearchMarker(pin:MapMarker){
-    setRegion('')
+    setRoute(undefined);setRegion('')
     if((pin.layer??'')===layer)focusMarker(pin)
     else{searchTarget.current=pin;setLayer(pin.layer??'')}
     canvas.current?.scrollIntoView({block:'nearest'})
@@ -263,10 +273,13 @@ export function WorldMap({game,p,patch}:Editor){
     patch({worldMap:{...map,markers:map.markers.map(p=>p.id===marker.id?updated:p)}})
     focusMarker(next)
   }
-  function chooseRegion(next:string){setRegion(next);select('')}
+  function chooseRegion(next:string){setRoute(undefined);setRegion(next);select('')}
   function showRegion(){
     if(!map||!region)return
     const pins=layerPins.filter(p=>markerRegion(p)===region)
+    fitPins(pins)
+  }
+  function fitPins(pins:MapMarker[]){
     if(!pins.length)return
     const xs=pins.map(p=>p.x*dimensions.width),ys=pins.map(p=>p.y*dimensions.height),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
     const aspect=viewRef.current.width/viewRef.current.height,width=Math.max(dimensions.width/16,(right-left)*1.2,(bottom-top)*1.2*aspect),height=width/aspect
@@ -327,9 +340,36 @@ export function WorldMap({game,p,patch}:Editor){
   const regions=mapRegionStats(layerPins),region=regions.some(p=>p.region===selectedRegion)?selectedRegion:''
   const regionPins=layerPins.filter(p=>!region||markerRegion(p)===region)
   const found=regionPins.filter(p=>p.found).length
-  const term=query.trim().toLowerCase(),globalSearch=map?.base===silverMapId&&!!term
+  const term=query.trim().toLowerCase(),globalSearch=!route&&map?.base===silverMapId&&!!term
   const matches=(pin:MapMarker)=>kinds.includes(pin.kind)&&(!hideFound||!pin.found)&&(!photoGuides||!withPhoto||hasChestGuide(pin.id))&&[pin.title,map?.base?t(pin.title):'',pin.note,markerLabels[pin.kind],t(markerLabels[pin.kind])].join(' ').toLowerCase().includes(term)
-  const visible=regionPins.filter(matches),listPins=globalSearch?map.markers.filter(matches):visible
+  const groups=new Map<string,MapMarker[]>()
+  if(game==='nte')for(const pin of regionPins){
+    const group=gatheringGroup(pin)
+    if(!group)continue
+    if(!groups.has(group))groups.set(group,[])
+    groups.get(group)!.push(pin)
+  }
+  const byId=new Map(route?regionPins.map(pin=>[pin.id,pin] as const):[])
+  const stops=(route?.ids??[]).map(id=>byId.get(id)).filter((pin):pin is MapMarker=>!!pin&&!pin.found&&gatheringGroup(pin)===route?.group)
+  const current=stops[0]
+  const startRoute=(key:string,origin?:MapMarker)=>{
+    const pins=groups.get(key)??[]
+    if(!key||!pins.length){setRoute(undefined);select('');return}
+    const view=viewRef.current
+    const center={x:(view.x+view.width/2)/dimensions.width,y:(view.y+view.height/2)/dimensions.height}
+    const path=gatheringPath(pins,dimensions,origin??center)
+    setRoute({group:key,ids:path.map(pin=>pin.id)})
+    setAdding(false)
+    if(path.length){focusMarker(path[0],12);canvas.current?.scrollIntoView({block:'nearest'})}else select('')
+  }
+  function advanceRoute(collect:boolean){
+    if(!map||!current||!route)return
+    if(collect)patch({worldMap:{...map,markers:map.markers.map(pin=>pin.id===current.id?{...pin,found:true}:pin)}})
+    else setRoute({...route,ids:[...stops.slice(1).map(pin=>pin.id),current.id]})
+    if(stops[1])focusMarker(stops[1],12);else select('')
+  }
+  const numbers=new Map(stops.map((pin,i)=>[pin.id,i+1]))
+  const visible=route?stops:regionPins.filter(matches),listPins=globalSearch?map.markers.filter(matches):visible
   const nearby=map?.base===silverMapId&&marker?nearestUnfoundMarkers(visible,marker,dimensions):[]
   const radius=12*Math.max(view.width/(canvasSize.width||700),view.height/(canvasSize.height||650))
   return <section className="world-map">
@@ -350,13 +390,23 @@ export function WorldMap({game,p,patch}:Editor){
       {map.base===silverMapId&&<p className="world-map-note">{!backdropShown&&t(!backdropAvailable?busy?'Загружаем карту…':'Карта не загружена. Проверь интернет и повтори загрузку.':floor?'План этажа скрыт. Включи подложку, чтобы видеть помещения.':'Это схема районов, а не карта улиц.')} {t('Предварительные точки источника исключены. Поверхность и подземные уровни считаются отдельно.')} {!floor&&t('Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.')} {t('Названия мест — рабочий перевод.')} {!backdropAvailable&&t('Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.')}</p>}
       <div className="world-map-filters">
         {map.base===silverMapId&&<label>{t('Слой')}<select aria-label={t('Слой')} className="map-layer-select" value={layer} onChange={e=>{setLayer(e.target.value);setKinds(e.target.value?[...markerKinds]:['chest'])}}><option value="">{t('Поверхность')}</option>{map.floors?.map(f=><option key={f.id} value={f.id}>{t(f.name)}</option>)}</select></label>}
-        <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
+        <input type="search" disabled={!!route} value={route?'':query} onChange={e=>search(e.target.value)} aria-label={t('Поиск точек')} placeholder={t('Поиск точек')}/>
         <label>{t('Район')}<select className="map-region-select" value={region} onChange={e=>chooseRegion(e.target.value)}><option value="">{t('Все районы')}</option>{regions.map(p=><option key={p.region} value={p.region}>{t(p.region)}</option>)}</select></label>
         {region&&<button type="button" className="soft" onClick={showRegion}><MapPin size={16}/>{t('Показать район')}</button>}
-        {filterKinds.map(kind=><label key={kind}><input type="checkbox" checked={kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
-        <label><input type="checkbox" checked={hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
-        {photoGuides&&<label><input type="checkbox" checked={withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
+        {filterKinds.map(kind=><label key={kind}><input type="checkbox" disabled={!!route} checked={route?route.group.startsWith(kind+'|'):kinds.includes(kind)} onChange={e=>setKinds(e.target.checked?[...kinds,kind]:kinds.filter(k=>k!==kind))}/><MapObjectIcon name={kind}/>{t(markerLabels[kind])}</label>)}
+        <label><input type="checkbox" disabled={!!route} checked={!!route||hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
+        {photoGuides&&<label><input type="checkbox" disabled={!!route} checked={!route&&withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
+      {game==='nte'&&<div className="gather-route">
+        <label>{t('Маршрут сбора')}<select value={route?.group??''} onChange={e=>startRoute(e.target.value,marker)}>
+          <option value="">{t('Выбери диковинку')}</option>
+          {[...groups].map(([key,pins])=><option key={key} value={key}>{t(pins[0].title.replace(/\s*#\d+$/,'').trim()||markerLabels[pins[0].kind])} · {pins.filter(pin=>!pin.found).length}/{pins.length}</option>)}
+        </select></label>
+        {marker&&gatheringGroup(marker)&&!marker.found&&<button className="soft" onClick={()=>startRoute(gatheringGroup(marker),marker)}>{t('Начать отсюда')}</button>}
+        {current&&<button className="soft" onClick={()=>fitPins(stops)}>{t('Показать маршрут')}</button>}
+        {route&&<button className="soft" onClick={()=>startRoute('')}>{t('Закончить маршрут')}</button>}
+        <small>{t('Выбери район и ресурс. Линия соединяет точки по прямой без учёта дорог и препятствий.')} {t('Чтобы добавить свой маршрут, поставь точки типа «Ресурс» с одинаковым названием.')}</small>
+      </div>}
       <div className="world-map-summary"><b>{floor?t(floor.name):map.base===silverMapId?t('Сильверния'):map.base?t(map.name):map.name}</b><span>{region&&<>{t(region)} · </>}{t('Найдено')}: {found} / {regionPins.length}</span></div>
       {!!regions.length&&<details className="map-region-progress"><summary>{t('Прогресс по районам')}</summary><p className="world-map-note">{t('Прогресс считается по всем точкам GuideHub в районе и выбранном слое. Это не процент исследования в игре.')}</p><div className="map-region-grid">
         {regions.map(p=><button type="button" className="map-region-card" key={p.region} aria-pressed={region===p.region} onClick={()=>chooseRegion(p.region)}><b>{t(p.region)}</b><span>{t('Найдено')}: {p.found} / {p.total} · {p.percent}%</span><progress max={p.total} value={p.found} aria-label={t(p.region)}/></button>)}
@@ -367,18 +417,27 @@ export function WorldMap({game,p,patch}:Editor){
             <button aria-label={t('Приблизить')} onClick={()=>zoom(.8)}><Plus size={19}/></button><button aria-label={t('Отдалить')} onClick={()=>zoom(1.25)}><Minus size={19}/></button>
             <button aria-label={t('Показать всю карту')} onClick={fit}><RotateCcw size={18}/></button>
             <button aria-label={t('На весь экран')} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void canvas.current?.requestFullscreen().catch(()=>{})}}><Maximize size={18}/></button>
-            <button aria-pressed={adding} onClick={()=>setAdding(!adding)}>{t(adding?'Отменить добавление':'Добавить точку')}</button>
+            <button aria-pressed={adding} onClick={()=>{setRoute(undefined);setAdding(!adding)}}>{t(adding?'Отменить добавление':'Добавить точку')}</button>
           </div>
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             <MapIconDefinitions/>
             {map.base==='nte-hethereau-2026-06'?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :map.base===silverMapId&&!backdropAvailable?<SilverFloorBackground {...dimensions} name={busy?'Загружаем карту…':'Карта не загружена'} fontSize={radius*1.15}/>:floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
+            {stops.length>1&&<g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
+              {['#151424','#ffdb74'].map((stroke,i)=><polyline key={stroke} points={stops.map(pin=>[pin.x*dimensions.width,pin.y*dimensions.height].join(',')).join(' ')} stroke={stroke} strokeWidth={i?3:6} vectorEffect="non-scaling-stroke"/>)}
+            </g>}
             {(map.base!==silverMapId||backdropAvailable)&&visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*dimensions.width} ${pin.y*dimensions.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}
               onClick={e=>{e.stopPropagation();if(!suppressClick.current)select(pin.id)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(pin.id)}}}>
               <title>{pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind])}</title><MapMarkerGraphic pin={pin} radius={radius} selected={selected===pin.id}/>
+              {route&&<g pointerEvents="none" transform={`translate(0 ${-radius*1.35})`}><circle r={radius*.84} fill={pin===current?'#ffdb74':'#191927'} stroke="#ffdb74" strokeWidth={radius*.1}/><text y={radius*.34} textAnchor="middle" fontSize={radius*.95} fontWeight={800} fill={pin===current?'#151424':'white'}>{numbers.get(pin.id)}</text></g>}
             </g>)}
           </svg>
-          <small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.')}</small>
+          {route&&<div className="gather-controls"><b aria-live="polite">{current?<>{t('Осталось')} · {stops.length}</>:t('Маршрут пройден')}</b>
+            {current&&<><button className="soft" onClick={()=>focusMarker(current,12)}>{t(current.title||markerLabels[current.kind])}</button>
+            {stops.length>1&&<button className="soft" onClick={()=>advanceRoute(false)}>{t('Пропустить точку')}</button>}
+            <button className="primary" onClick={()=>advanceRoute(true)}><Check size={16}/>{t('Собрано → дальше')}</button></>}
+            <button className="soft" aria-label={t('Закончить маршрут')} onClick={()=>startRoute('')}>×</button></div>}
+          {!route&&<small className="world-map-hint">{t(adding?'Нажми на карту, чтобы поставить точку.':'Перетаскивай карту; масштаб меняется двумя пальцами или кнопками.')}</small>}
         </div>
         <aside className="world-map-panel card">
           {marker?<form key={marker.id} onSubmit={e=>{e.preventDefault();changeMarker(markerFormValues(e.currentTarget))}}>

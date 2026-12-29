@@ -739,3 +739,12 @@ dialog{width:min(630px,93vw)}
  .set-row .row-action{font-size:.68rem}
  .set-row .damage-item img{width:32px;height:32px}
 }
+.gather-route,.gather-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gather-route{padding:12px;margin:12px 0;background:var(--panel);border:1px solid var(--edge);border-radius:12px}
+.gather-route label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%;font-weight:700}
+.gather-route select{max-width:100%;min-width:0}
+.gather-route small{flex-basis:100%;color:var(--muted);line-height:1.5}
+.gather-controls{position:absolute;bottom:8px;left:8px;right:8px;background:#10141bf5;color:#fff;padding:8px;border-radius:10px;font-size:.8rem}
+.gather-controls button{min-height:40px;overflow-wrap:anywhere;max-width:100%;padding:7px 10px}
+.gather-controls .primary{margin-left:auto}
+.gather-controls b{padding:0 5px}
