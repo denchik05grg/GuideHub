@@ -3,7 +3,7 @@ import {MapPin,Plus,Minus,Maximize,RotateCcw,Upload,Download,Check,Trash2,Camera
 import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,mapLayerMarkers,nearestUnfoundMarkers,type MapMarker} from './mapData'
-import {gatheringGroup,gatheringPath} from './gatheringPath'
+import {gatheringGroup,gatheringPath,gatheringTitle} from './gatheringPath'
 import {NteBackdrop} from './NteBackdrop'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
@@ -250,7 +250,9 @@ export function WorldMap({game,p,patch}:Editor){
     if(!url)return
     setBusy(true)
     try{
-      const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)})
+      const request=(address:string)=>fetch(address,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+      const primary=await request(url).catch(()=>undefined)
+      const response=primary?.ok?primary:await request(url.replace('https://raw.githubusercontent.com/Mercynuonuo/gucia-library-map/','https://cdn.jsdelivr.net/gh/Mercynuonuo/gucia-library-map@'))
       if(!response.ok||Number(response.headers.get('content-length'))>8*1024*1024)throw new Error('Не удалось загрузить карту. Попробуй ещё раз.')
       const blob=await response.blob()
       if(blob.size>8*1024*1024)throw new Error('Выбери PNG, JPEG или WebP размером до 8 МБ.')
@@ -346,7 +348,7 @@ export function WorldMap({game,p,patch}:Editor){
   const term=query.trim().toLowerCase(),globalSearch=!route&&map?.base===silverMapId&&!!term
   const matches=(pin:MapMarker)=>kinds.includes(pin.kind)&&(!hideFound||!pin.found)&&(!photoGuides||!withPhoto||hasChestGuide(pin.id))&&[pin.title,map?.base?t(pin.title):'',pin.note,markerLabels[pin.kind],t(markerLabels[pin.kind])].join(' ').toLowerCase().includes(term)
   const groups=new Map<string,MapMarker[]>()
-  if(game==='nte')for(const pin of regionPins){
+  for(const pin of regionPins){
     const group=gatheringGroup(pin)
     if(!group)continue
     if(!groups.has(group))groups.set(group,[])
@@ -400,10 +402,10 @@ export function WorldMap({game,p,patch}:Editor){
         <label><input type="checkbox" disabled={!!route} checked={!!route||hideFound} onChange={e=>hide(e.target.checked)}/>{t('Скрыть найденное')}</label>
         {photoGuides&&<label><input type="checkbox" disabled={!!route} checked={!route&&withPhoto} onChange={e=>filterPhoto(e.target.checked)}/><Camera size={16}/>{t('С фото')}</label>}
       </div>
-      {game==='nte'&&<div className="gather-route">
-        <label>{t('Маршрут сбора')}<select value={route?.group??''} onChange={e=>startRoute(e.target.value,marker)}>
+      {(game==='nte'||groups.size>0)&&<div className="gather-route">
+        <label>{t('Маршрут сбора')}<select disabled={map.base===silverMapId&&!backdropAvailable} value={route?.group??''} onChange={e=>startRoute(e.target.value,marker)}>
           <option value="">{t('Выбери диковинку')}</option>
-          {[...groups].map(([key,pins])=><option key={key} value={key}>{t(pins[0].title.replace(/\s*#\d+$/,'').trim()||markerLabels[pins[0].kind])} · {pins.filter(pin=>!pin.found).length}/{pins.length}</option>)}
+          {[...groups].map(([key,pins])=><option key={key} value={key}>{t(gatheringTitle(pins[0])||markerLabels[pins[0].kind])} · {pins.filter(pin=>!pin.found).length}/{pins.length}</option>)}
         </select></label>
         {marker&&gatheringGroup(marker)&&!marker.found&&<button className="soft" onClick={()=>startRoute(gatheringGroup(marker),marker)}>{t('Начать отсюда')}</button>}
         {current&&<button className="soft" onClick={()=>fitPins(stops)}>{t('Показать маршрут')}</button>}
@@ -426,7 +428,7 @@ export function WorldMap({game,p,patch}:Editor){
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             <MapIconDefinitions/>
             {map.base==='nte-hethereau-2026-06'?<NteBackdrop expanded={expanded} view={view} size={canvasSize} fallback={()=>setExpanded(false)}/> :map.base===silverMapId&&!backdropAvailable?<SilverFloorBackground {...dimensions} name={busy?'Загружаем карту…':'Карта не загружена'} fontSize={radius*1.15}/>:floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
-            {stops.length>1&&<g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
+            {(map.base!==silverMapId||backdropAvailable)&&stops.length>1&&<g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
               {['#151424','#ffdb74'].map((stroke,i)=><polyline key={stroke} points={stops.map(pin=>[pin.x*dimensions.width,pin.y*dimensions.height].join(',')).join(' ')} stroke={stroke} strokeWidth={i?3:6} vectorEffect="non-scaling-stroke"/>)}
             </g>}
             {(map.base!==silverMapId||backdropAvailable)&&visible.map(pin=><g key={pin.id} data-marker={pin.id} transform={`translate(${pin.x*dimensions.width} ${pin.y*dimensions.height})`} role="button" tabIndex={0} aria-label={(pin.title?(map.base?t(pin.title):pin.title):t(markerLabels[pin.kind]))+(pin.found?' · '+t('Найдено'):'')}

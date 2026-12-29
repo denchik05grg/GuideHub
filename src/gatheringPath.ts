@@ -1,8 +1,14 @@
 import type {MapMarker,WorldMap} from './mapData'
 
+export function gatheringTitle(pin:MapMarker){
+  const suffix=pin.id.startsWith('gucia:')?' · '+pin.id.slice(6):''
+  const title=suffix&&pin.title.endsWith(suffix)?pin.title.slice(0,-suffix.length):pin.title
+  return title.replace(/\s*#\d+$/,'').trim()
+}
+
 export function gatheringGroup(pin:MapMarker){
   if(pin.kind!=='resource'&&pin.kind!=='collectible'&&!(pin.kind==='chest'&&pin.symbol==='gift'))return ''
-  return pin.kind+'|'+pin.title.replace(/\s*#\d+$/,'').trim()
+  return pin.kind+'|'+gatheringTitle(pin)
 }
 
 export function gatheringPath(pins:MapMarker[],size:Pick<WorldMap,'width'|'height'>,origin?:Pick<MapMarker,'x'|'y'>){
