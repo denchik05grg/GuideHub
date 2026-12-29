@@ -4,12 +4,14 @@ import {t,registerNames} from './i18n'
 import type {Editor} from './model'
 import {markerKinds,markerLabels,worldMapSchema,exportMap,exportMapProgress,importMapData,mapPosition,markerRegion,mapRegionStats,mapLayerMarkers,nearestUnfoundMarkers,type MapMarker} from './mapData'
 import {gatheringGroup,gatheringPath} from './gatheringPath'
+import {NteBackdrop} from './NteBackdrop'
 import {loadNteMap,nteMapSource} from './nteMap'
 import {MapObjectIcon,MapIconDefinitions,MapMarkerGraphic,markerSymbol} from './MapIcons'
 import {MapPointGuide,hasChestGuide} from './MapPointGuide'
 import {loadSilverMap,silverMapId,silverMapSource,silverBackdropForLayer,SilverMapBackground,SilverFloorBackground,hasSilverBackdrop} from './silverMap'
 
 registerNames({
+  'Expanded online map':'Расширенная онлайн-карта','Local map · June 2026':'Локальная карта · июнь 2026',
   'Collection route':'Маршрут сбора','Choose a collectible':'Выбери диковинку','Start here':'Начать отсюда',
   'Show route':'Показать маршрут','Collected → next':'Собрано → дальше','Skip point':'Пропустить точку',
   'Finish route':'Закончить маршрут','Route complete':'Маршрут пройден','Remaining':'Осталось',
@@ -108,6 +110,7 @@ export function WorldMap({game,p,patch}:Editor){
   const [kinds,setKinds]=useState<string[]>(()=>p.worldMap?.base===silverMapId?['chest']:[...markerKinds]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
   const [canvasSize,resizeCanvas]=useState({width:0,height:0})
   const [withPhoto,filterPhoto]=useState(false)
+  const [expanded,setExpanded]=useState(true)
   const [route,setRoute]=useState<{group:string;ids:string[]}>()
   const [selectedRegion,setRegion]=useState('')
   const [selectedLayer,setLayer]=useState('')
@@ -386,7 +389,7 @@ export function WorldMap({game,p,patch}:Editor){
     </div>
     {message&&<p role="status">{t(message)}</p>}
     {!map?<div className="card empty-guide"><MapPin size={32}/><h2>{t(game==='nte'?'Открыть карту Этеро':'Открыть карту Silver Palace')}</h2><p>{t(game==='silver'?'Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.':'Подойдёт изображение карты из игры в PNG, JPEG или WebP.')}</p></div>:<>
-      {map.base==='nte-hethereau-2026-06'&&<p className="world-map-note">{t('Основа: июнь 2026. Новые территории не включены.')} {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
+      {map.base==='nte-hethereau-2026-06'&&<p className="world-map-note"><label><input type="checkbox" checked={expanded} onChange={e=>setExpanded(e.target.checked)}/> {t('Расширенная онлайн-карта')}</label> · {expanded?<a href="https://github.com/Maa-NTE/MapSource" target="_blank" rel="noreferrer">MaaNTE MapSource</a>:t('Локальная карта · июнь 2026')} · {t('Данные сообщества; не проверены в текущей версии игры.')} {t('Названия мест — рабочий перевод.')}</p>}
       {map.base===silverMapId&&<p className="world-map-note">{!backdropShown&&t(!backdropAvailable?busy?'Загружаем карту…':'Карта не загружена. Проверь интернет и повтори загрузку.':floor?'План этажа скрыт. Включи подложку, чтобы видеть помещения.':'Это схема районов, а не карта улиц.')} {t('Предварительные точки источника исключены. Поверхность и подземные уровни считаются отдельно.')} {!floor&&t('Сначала показаны сундуки. Другие типы объектов включаются в фильтрах.')} {t('Названия мест — рабочий перевод.')} {!backdropAvailable&&t('Карта города и планы этажей загружаются автоматически и сохраняются на этом устройстве.')}</p>}
       <div className="world-map-filters">
         {map.base===silverMapId&&<label>{t('Слой')}<select aria-label={t('Слой')} className="map-layer-select" value={layer} onChange={e=>{setLayer(e.target.value);setKinds(e.target.value?[...markerKinds]:['chest'])}}><option value="">{t('Поверхность')}</option>{map.floors?.map(f=><option key={f.id} value={f.id}>{t(f.name)}</option>)}</select></label>}
@@ -422,7 +425,7 @@ export function WorldMap({game,p,patch}:Editor){
           <svg ref={svg} role="group" aria-label={map.name} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} className={adding?'placing':''}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onDragStart={e=>e.preventDefault()} onPointerCancel={()=>{finishPan();drag.current=undefined;pinch.current=undefined;touches.current.clear()}}>
             <MapIconDefinitions/>
-            {map.base==='nte-hethereau-2026-06'?Array.from({length:121},(_,i)=>{const x=Math.floor(i/11),y=i%11;return <image key={i} href={import.meta.env.BASE_URL+`maps/nte/tiles/${x}/${y}.jpg`} x={x*512} y={y*512} width={512} height={512}/>}) :map.base===silverMapId&&!backdropAvailable?<SilverFloorBackground {...dimensions} name={busy?'Загружаем карту…':'Карта не загружена'} fontSize={radius*1.15}/>:floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
+            {map.base==='nte-hethereau-2026-06'?<NteBackdrop expanded={expanded} view={view} size={canvasSize} fallback={()=>setExpanded(false)}/> :map.base===silverMapId&&!backdropAvailable?<SilverFloorBackground {...dimensions} name={busy?'Загружаем карту…':'Карта не загружена'} fontSize={radius*1.15}/>:floor?backdropShown?<image href={floor.image} x={0} y={0} {...dimensions}/>:<SilverFloorBackground {...dimensions} name={floor.name} fontSize={radius*1.15}/>:map.base===silverMapId&&!map.localBackdrop?<SilverMapBackground map={map} fontSize={radius*1.15}/>:<image href={map.image} x={0} y={0} width={map.width} height={map.height}/>}
             {stops.length>1&&<g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
               {['#151424','#ffdb74'].map((stroke,i)=><polyline key={stroke} points={stops.map(pin=>[pin.x*dimensions.width,pin.y*dimensions.height].join(',')).join(' ')} stroke={stroke} strokeWidth={i?3:6} vectorEffect="non-scaling-stroke"/>)}
             </g>}
